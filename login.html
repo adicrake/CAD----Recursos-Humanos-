@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Entrar | Sistema CAD</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: #f4f6f8; display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: 16px; }
+    .card { background: #fff; width: 100%; max-width: 380px; padding: 32px; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.06); }
+    h1 { font-size: 1.4rem; color: #111; margin-bottom: 6px; }
+    p { font-size: 0.9rem; color: #666; margin-bottom: 24px; }
+    label { display: block; font-size: 0.85rem; font-weight: 600; color: #333; margin-bottom: 6px; }
+    input { width: 100%; padding: 10px 12px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 0.95rem; margin-bottom: 16px; }
+    input:focus { outline: none; border-color: #111; }
+    button { width: 100%; padding: 11px; background: #111; color: #fff; border: none; border-radius: 8px; font-size: 0.95rem; font-weight: 600; cursor: pointer; }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+    .erro { color: #dc2626; font-size: 0.85rem; margin-top: 12px; display: none; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Sistema CAD</h1>
+    <p>Inicia sessão para aceder à tua área</p>
+    <form id="form-login">
+      <label for="email">E-mail</label>
+      <input type="email" id="email" placeholder="nome@cad.ao" required />
+
+      <label for="password">Palavra-passe</label>
+      <input type="password" id="password" placeholder="••••••••" required />
+
+      <button type="submit" id="btn-entrar">Entrar</button>
+      <div class="erro" id="msg-erro"></div>
+    </form>
+  </div>
+
+  <script type="module">
+    import { loginUsuario, obterSessaoEPerfil } from './js/auth.js';
+
+    // Se já tiver sessão ativa, vai direto para o painel
+    const sessaoAtual = await obterSessaoEPerfil();
+    if (sessaoAtual) window.location.href = 'index.html';
+
+    const form = document.getElementById('form-login');
+    const btn = document.getElementById('btn-entrar');
+    const msgErro = document.getElementById('msg-erro');
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      msgErro.style.display = 'none';
+      btn.disabled = true;
+      btn.textContent = 'A entrar...';
+
+      try {
+        const email = document.getElementById('email').value.trim();
+        const password = document.getElementById('password').value;
+        await loginUsuario(email, password);
+        window.location.href = 'index.html';
+      } catch (err) {
+        msgErro.textContent = 'E-mail ou palavra-passe inválidos.';
+        msgErro.style.display = 'block';
+        btn.disabled = false;
+        btn.textContent = 'Entrar';
+      }
+    });
+  </script>
+</body>
+</html>
