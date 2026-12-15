@@ -35,9 +35,8 @@
   </div>
 
   <script type="module">
-    import { loginUsuario, obterSessaoEPerfil } from './js/auth.js';
+    import { loginUsuario, obterSessaoEPerfil } from './auth.js';
 
-    // Se já tiver sessão ativa, vai direto para o painel
     const sessaoAtual = await obterSessaoEPerfil();
     if (sessaoAtual) window.location.href = 'index.html';
 
