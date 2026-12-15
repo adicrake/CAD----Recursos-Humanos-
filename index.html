@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>CAD · Gestão (versão de teste)</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="wrap bar">
+    <button id="menuBtn" class="burger" data-a="menu" aria-label="Abrir menu" aria-expanded="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <button class="marca" data-a="inicio" aria-label="Início"><span id="logo"></span><span class="mt"><b>CAD</b><small>Companhia de Artes e Desportos</small></span></button>
+    <div id="menu"><div class="areas" id="areas"></div><nav id="nav"></nav></div>
+  </div>
+</header>
+<div id="scrim" data-a="menu"></div>
+<main class="wrap"><div id="banner"></div><div id="app" class="stack">A carregar…</div></main>
+<dialog id="dlg"></dialog>
+<div id="toast" role="status" hidden></div>
+<script src="app.js"></script>
+</body>
+</html>
