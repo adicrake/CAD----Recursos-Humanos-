@@ -58,6 +58,13 @@
       const c=(p.new&&p.new.col)||(p.old&&p.old.col);if(c)notificar(c);else Object.keys(ouvintes).forEach(notificar)
     }).on('postgres_changes',{event:'*',schema:'public',table:'config'},()=>notificar('config')).subscribe();
   };
+  N.listar=async()=>{const {data,error}=await sb.from('perfis').select('id,email,nome,perfil,funcionario_id,ativo,criado_em').order('criado_em');if(error)throw error;return data||[]};
+  N.atualizar=async(id,campos)=>{const {error}=await sb.from('perfis').update(campos).eq('id',id);if(error)throw error};
+  N.fn=async corpo=>{  // chama a função de servidor 'utilizadores' (só a Administração é aceite)
+    const {data:{session}}=await sb.auth.getSession();
+    const r=await fetch(CFG.url+'/functions/v1/utilizadores',{method:'POST',headers:{'Content-Type':'application/json',apikey:CFG.key,Authorization:'Bearer '+session.access_token},body:JSON.stringify(corpo)});
+    const j=await r.json().catch(()=>({}));if(!r.ok||j.erro)throw new Error(j.erro||'Não foi possível concluir.');return j;
+  };
   N.sair=async()=>{await sb.auth.signOut();location.reload()};
 
   /* ecrãs de entrada */
@@ -87,7 +94,7 @@
     if(!p.ativo||p.perfil==='pendente')return bloqueio('Conta à espera de aprovação','A Administração ainda não ativou a sua conta.');
     if(!PERFIL_MAX.has(p.perfil))return bloqueio('Perfil ainda não disponível','O acesso deste perfil chega na próxima fase. Fale com a Administração.');
     N.eu=p;realtime();document.body.classList.remove('landing');
-    return {db:N.db,perfil:p.perfil,funcionario:p.funcionario_id,email:p.email,nome:p.nome};
+    return {db:N.db,id:session.user.id,perfil:p.perfil,funcionario:p.funcionario_id,email:p.email,nome:p.nome};
   };
   window.CADNUVEM=N;
 })();

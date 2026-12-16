@@ -1785,13 +1785,44 @@ function render(){
   if(S.view==='lista')h=`<div class="row between"><h2>Funcionários</h2><button class="pri" data-a="novoFunc">Adicionar funcionário</button></div><input type="search" id="q" aria-label="Pesquisar" placeholder="Pesquisar nome, função, modalidade ou instituição" value="${esc(S.q)}"><div class="grid" id="res">${vLista()}</div>`;
   if(S.view==='agenda'){const fs=S.agFunc&&S.funcs[S.agFunc]?[S.funcs[S.agFunc]]:lista();h=`<h2>${ic('agenda',28)} Agenda geral</h2>${vAgenda(fs,true)}`}
   if(S.view==='pag')h=`<h2>${ic('pag',28)} Pagamentos</h2>${tabelaPag(lista())}`;
-  if(S.view==='def')h=`<h2>${ic('def',28)} Definições</h2><div class="card stack"><label>IRT: só descontar em serviços acima de <input type="number" min="0" id="irtMin" value="${+S.irtMin}"></label><label>Aulas a dar no mês (para descontar faltas a quem recebe por mês ou por aluno) <select id="divisor">${[['horario','Valor do mês ÷ aulas do horário nesse mês (recomendado)'],['22','Valor do mês ÷ 22'],['30','Valor do mês ÷ 30']].map(([v,n])=>`<option value="${v}" ${v===S.divisor?'selected':''}>${n}</option>`).join('')}</select></label><label>Moeda <select id="moeda">${['Kz','€','MT','R$','CVE','USD'].map(m=>`<option ${m===S.moeda?'selected':''}>${m}</option>`).join('')}</select></label>${secDefHTML()}${local?pastaHTML():''}${dl?'<div><button data-a="backup">Descarregar cópia de segurança</button></div>':''}</div>`;
+  if(S.view==='def')h=`<h2>${ic('def',28)} Definições</h2>${utilHTML()}<div class="card stack"><label>IRT: só descontar em serviços acima de <input type="number" min="0" id="irtMin" value="${+S.irtMin}"></label><label>Aulas a dar no mês (para descontar faltas a quem recebe por mês ou por aluno) <select id="divisor">${[['horario','Valor do mês ÷ aulas do horário nesse mês (recomendado)'],['22','Valor do mês ÷ 22'],['30','Valor do mês ÷ 30']].map(([v,n])=>`<option value="${v}" ${v===S.divisor?'selected':''}>${n}</option>`).join('')}</select></label><label>Moeda <select id="moeda">${['Kz','€','MT','R$','CVE','USD'].map(m=>`<option ${m===S.moeda?'selected':''}>${m}</option>`).join('')}</select></label>${secDefHTML()}${local?pastaHTML():''}${dl?'<div><button data-a="backup">Descarregar cópia de segurança</button></div>':''}</div>`;
   {const kv=S.area+'|'+S.view+'|'+S.id+'|'+S.cid+'|'+S.aid;$('#app').classList.toggle('anim',kv!==S._kv);S._kv=kv}
   $('#app').innerHTML=h;rotular();carregarBlobs();
   if(foco){const e=document.getElementById(foco);if(e)e.focus({preventScroll:true})}
 }
 
 /* ---------- formulários ---------- */
+const PERF_N={adm:'Administração',rh:'RH',sec:'Secretaria',fin:'Finanças',com:'Gestor Comercial',prof:'Professor',pendente:'Pendente'};
+function utilHTML(){
+  if(!S.nuvem||S.perfil!=='adm')return '';
+  if(!S._utilOk){S._utilOk=1;CADNUVEM.listar().then(l=>{S.util=l;render()}).catch(()=>{S._utilOk=0;S.util=[]})}
+  const l=S.util||[];
+  return `<div class="card stack"><div class="row between"><h3>${ic('user',20)} Utilizadores</h3><button class="pri" data-a="uNovo">Nova conta</button></div>
+  <p class="small mut">Quem pode entrar no sistema. Só a Administração cria contas. Quem estiver "Pendente" ou inativo não tem acesso.</p>
+  ${l.length?`<div class="stack">${l.map(u=>`<div class="obj"><div><b>${esc(u.nome||u.email)}</b><div class="small mut">${esc(u.email)} · ${PERF_N[u.perfil]||u.perfil}${u.id===S.nuvem.id?' · (você)':''}</div></div><div class="row"><span class="pill ${u.ativo?'ok':'at'}">${u.ativo?'Ativo':'Inativo'}</span><button data-a="uEdit" data-id="${u.id}">Editar</button></div></div>`).join('')}</div>`:'<p class="mut">A carregar…</p>'}</div>`;
+}
+const recarregaUtil=()=>{S._utilOk=0;render()};
+const gerarSenha=()=>{const c='abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789';const r=crypto.getRandomValues(new Uint8Array(14));return [...r].map(x=>c[x%c.length]).join('')};
+const campoSenha=()=>`<label class="full">Palavra-passe (mínimo 10 caracteres)<input name="password" value="${gerarSenha()}" minlength="10" autocomplete="off"></label><p class="small mut full">Anote-a e envie-a à pessoa. Depois de gravar já não é possível vê-la, só mudar para outra.</p>`;
+const optPerf=()=>Object.fromEntries(Object.entries(PERF_N).filter(([k])=>k!=='pendente'));
+function uNovo(){
+  abrir('Nova conta',campo('email','E-mail','','type="email" required')+campo('nome','Nome','')+sel('perfil','Perfil','rh',optPerf())+campoSenha(),async v=>{
+    try{await CADNUVEM.fn({acao:'criar',email:v.email,nome:v.nome,perfil:v.perfil,password:v.password});recarregaUtil();toast('Conta criada. Envie o e-mail e a palavra-passe à pessoa.')}
+    catch(e){$('#erro').textContent=e.message;return false}},'Criar conta');
+}
+function uEdit(id){
+  const u=(S.util||[]).find(x=>x.id===id);if(!u)return;const eu=id===S.nuvem.id;
+  abrir('Conta · '+esc(u.email),campo('nome','Nome',u.nome||'')+(eu?'':sel('perfil','Perfil',u.perfil,{pendente:'Pendente',...optPerf()})+sel('ativo','Estado',u.ativo?'1':'0',{1:'Ativo',0:'Inativo'}))+
+    `<div class="full row"><button type="button" data-a="uSenha" data-id="${id}">Mudar palavra-passe</button>${eu?'':`<button type="button" class="de" data-a="uDel" data-id="${id}">Apagar conta</button>`}</div>`,
+    async v=>{try{const c={nome:v.nome||null};if(!eu){c.perfil=v.perfil;c.ativo=v.ativo==='1'&&v.perfil!=='pendente'}await CADNUVEM.atualizar(id,c);recarregaUtil()}catch{$('#erro').textContent='Não foi possível guardar.';return false}});
+}
+function uSenha(id){
+  abrir('Nova palavra-passe',campoSenha(),async v=>{try{await CADNUVEM.fn({acao:'senha',id,password:v.password});toast('Palavra-passe mudada.')}catch(e){$('#erro').textContent=e.message;return false}},'Mudar');
+}
+function uDel(id){
+  const u=(S.util||[]).find(x=>x.id===id);
+  abrir('Apagar conta',`<p class="full">Apagar a conta de <b>${esc(u?.email||'')}</b>? A pessoa deixa de poder entrar. Os dados que criou ficam.</p>`,async()=>{try{await CADNUVEM.fn({acao:'apagar',id});recarregaUtil();toast('Conta apagada.')}catch(e){$('#erro').textContent=e.message;return false}},'Sim, apagar');
+}
 const campo=(n,t,v,x='')=>`<label>${t}<input name="${n}" value="${esc(v)}" ${x}></label>`;
 const sel=(n,t,v,o)=>`<label>${t}<select name="${n}">${(Array.isArray(o)?o.map(x=>[x,x]):Object.entries(o)).map(([k,l])=>`<option value="${esc(k)}" ${k===v?'selected':''}>${esc(l)}</option>`).join('')}</select></label>`;
 function abrir(titulo,corpo,onSave,ok='Guardar'){
@@ -1902,6 +1933,10 @@ document.addEventListener('click',e=>{
   if(a==='verAval'){S.view='perfil';S.id=f.id;S.tab='aval';render();scrollTo(0,0)}
   if(a==='perfil'){if(v==='prof'||v==='com'){const fs=lista();if(!fs.length)return toast('Ainda não há funcionários cadastrados. Entre como RH ou Administração para os adicionar.');abrir(v==='com'?'Entrar como Gestor Comercial':'Entrar como professor',sel('fid','Quem é?',(v==='com'&&fs.find(f=>norm((f.funcoes||[]).join(' ')).includes('comercial'))?.id)||fs[0].id,Object.fromEntries(fs.map(f=>[f.id,f.nome]))),x=>{entrarPerfil(v,x.fid)},'Entrar')}else entrarPerfil(v)}
   if(a==='sairNuvem')return CADNUVEM.sair();
+  if(a==='uNovo')return uNovo();
+  if(a==='uEdit')return uEdit(id);
+  if(a==='uSenha')return uSenha(id);
+  if(a==='uDel')return uDel(id);
   if(a==='trocar'){S.perfil='';document.body.classList.remove('menu');render();scrollTo(0,0)}
   if(a==='aprOk')decidirApr(id,true);
   if(a==='aprNao')decidirApr(id,false);
