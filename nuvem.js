@@ -4,7 +4,10 @@
   const CFG={url:'https://ylaelefbmzacxeeycqjh.supabase.co',key:'sb_publishable_PZctqsnyzEQzuVhupv9hkw_xBqwCGFa'};
   const N={ativo:!!(CFG.url&&CFG.key&&window.supabase),sb:null,eu:null};
   if(!N.ativo){window.CADNUVEM=N;return}
-  const sb=N.sb=window.supabase.createClient(CFG.url,CFG.key,{auth:{persistSession:true,autoRefreshToken:true}});
+  const manter=()=>{try{return localStorage.getItem('cad-manter')==='1'}catch{return false}};
+  const arm=()=>manter()?localStorage:sessionStorage;
+  const storage={getItem:k=>{try{return arm().getItem(k)}catch{return null}},setItem:(k,v)=>{try{arm().setItem(k,v)}catch{}},removeItem:k=>{try{localStorage.removeItem(k);sessionStorage.removeItem(k)}catch{}}};
+  const sb=N.sb=window.supabase.createClient(CFG.url,CFG.key,{auth:{persistSession:true,autoRefreshToken:true,storage}});
   const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const PERFIL_MAX=new Set(['adm','rh','sec','fin']); // fase 1; prof e com chegam na fase 2
 
@@ -58,30 +61,63 @@
       const c=(p.new&&p.new.col)||(p.old&&p.old.col);if(c)notificar(c);else Object.keys(ouvintes).forEach(notificar)
     }).on('postgres_changes',{event:'*',schema:'public',table:'config'},()=>notificar('config')).subscribe();
   };
-  N.listar=async()=>{const {data,error}=await sb.from('perfis').select('id,email,nome,perfil,funcionario_id,ativo,criado_em').order('criado_em');if(error)throw error;return data||[]};
+  N.listar=async()=>{const {data,error}=await sb.from('perfis').select('id,email,nome,perfil,pedido,funcionario_id,ativo,criado_em').order('criado_em');if(error)throw error;return data||[]};
   N.atualizar=async(id,campos)=>{const {error}=await sb.from('perfis').update(campos).eq('id',id);if(error)throw error};
   N.fn=async corpo=>{  // chama a função de servidor 'utilizadores' (só a Administração é aceite)
     const {data:{session}}=await sb.auth.getSession();
     const r=await fetch(CFG.url+'/functions/v1/utilizadores',{method:'POST',headers:{'Content-Type':'application/json',apikey:CFG.key,Authorization:'Bearer '+session.access_token},body:JSON.stringify(corpo)});
     const j=await r.json().catch(()=>({}));if(!r.ok||j.erro)throw new Error(j.erro||'Não foi possível concluir.');return j;
   };
+  N.admins=async()=>{const {data,error}=await sb.from('admin_emails').select('email').order('email');if(error)throw error;return (data||[]).map(x=>x.email)};
+  N.addAdmin=async e=>{const {error}=await sb.from('admin_emails').insert({email:e.trim().toLowerCase()});if(error)throw error};
+  N.delAdmin=async e=>{const {error}=await sb.from('admin_emails').delete().eq('email',e);if(error)throw error};
   N.sair=async()=>{await sb.auth.signOut();location.reload()};
 
   /* ecrãs de entrada */
   const ecra=h=>{document.body.classList.add('landing');document.querySelector('#banner').innerHTML='';document.querySelector('#app').innerHTML=`<div class="login card stack"><span class="login-logo">CAD</span>${h}</div>`};
-  const formLogin=(msg)=>new Promise(ok=>{
-    ecra(`<h2>Entrar</h2><p class="small mut">Companhia de Artes e Desportos</p>
-      <label>E-mail<input type="email" id="lg-e" autocomplete="username"></label>
-      <label>Palavra-passe<input type="password" id="lg-p" autocomplete="current-password"></label>
-      <p class="erro" id="lg-m" role="alert">${esc(msg||'')}</p><button class="pri" id="lg-b">Entrar</button>`);
-    const b=document.querySelector('#lg-b'),m=document.querySelector('#lg-m');
-    const go=async()=>{
-      b.disabled=true;b.textContent='A entrar…';m.textContent='';
-      const {error}=await sb.auth.signInWithPassword({email:document.querySelector('#lg-e').value.trim(),password:document.querySelector('#lg-p').value});
-      if(error){b.disabled=false;b.textContent='Entrar';m.textContent='E-mail ou palavra-passe inválidos.';return}
-      ok();
-    };
-    b.onclick=go;document.querySelector('#lg-p').onkeydown=e=>{if(e.key==='Enter')go()};
+  const AREAS={rh:'RH',sec:'Secretaria',fin:'Finanças',com:'Gestor Comercial',prof:'Professor'};
+  const formLogin=(msg,modo='entrar')=>new Promise(ok=>{
+    const tabs=`<div class="seg"><button type="button" class="${modo==='entrar'?'on':''}" id="t-e">Entrar</button><button type="button" class="${modo==='criar'?'on':''}" id="t-c">Criar conta</button></div>`;
+    if(modo==='entrar'){
+      ecra(`${tabs}<p class="small mut">Companhia de Artes e Desportos</p>
+        <label>E-mail<input type="email" id="lg-e" autocomplete="username"></label>
+        <label>Palavra-passe<input type="password" id="lg-p" autocomplete="current-password"></label>
+        <label class="inl"><input type="checkbox" id="lg-m"> Manter sessão iniciada neste computador</label>
+        <p class="erro" id="lg-x" role="alert">${esc(msg||'')}</p><button class="pri" id="lg-b">Entrar</button>`);
+      const b=document.querySelector('#lg-b'),m=document.querySelector('#lg-x');
+      const go=async()=>{
+        try{localStorage.setItem('cad-manter',document.querySelector('#lg-m').checked?'1':'0')}catch{}
+        b.disabled=true;b.textContent='A entrar…';m.textContent='';
+        const {error}=await sb.auth.signInWithPassword({email:document.querySelector('#lg-e').value.trim(),password:document.querySelector('#lg-p').value});
+        if(error){b.disabled=false;b.textContent='Entrar';m.textContent=/confirm/i.test(error.message)?'Confirme primeiro o seu e-mail (veja a caixa de entrada).':'E-mail ou palavra-passe inválidos.';return}
+        ok();
+      };
+      b.onclick=go;document.querySelector('#lg-p').onkeydown=e=>{if(e.key==='Enter')go()};
+    }else{
+      ecra(`${tabs}<p class="small mut">Escolha a sua área. A Administração aprova o acesso depois.</p>
+        <label>Nome<input id="cc-n" autocomplete="name"></label>
+        <label>Área<select id="cc-a">${Object.entries(AREAS).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select></label>
+        <label>E-mail<input type="email" id="cc-e" autocomplete="username"></label>
+        <label>Palavra-passe (mínimo 10 caracteres)<input type="password" id="cc-p" autocomplete="new-password" minlength="10"></label>
+        <label>Repita a palavra-passe<input type="password" id="cc-q" autocomplete="new-password"></label>
+        <p class="erro" id="lg-x" role="alert"></p><button class="pri" id="lg-b">Criar conta</button>`);
+      const b=document.querySelector('#lg-b'),m=document.querySelector('#lg-x');
+      b.onclick=async()=>{
+        const nome=document.querySelector('#cc-n').value.trim(),email=document.querySelector('#cc-e').value.trim().toLowerCase(),p=document.querySelector('#cc-p').value;
+        if(!nome)return m.textContent='Escreva o seu nome.';
+        if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return m.textContent='E-mail inválido.';
+        if(p.length<10)return m.textContent='A palavra-passe precisa de pelo menos 10 caracteres.';
+        if(p!==document.querySelector('#cc-q').value)return m.textContent='As palavras-passe não são iguais.';
+        b.disabled=true;b.textContent='A criar…';m.textContent='';
+        try{localStorage.setItem('cad-manter','0')}catch{}
+        const {data,error}=await sb.auth.signUp({email,password:p,options:{data:{nome,perfil_pedido:document.querySelector('#cc-a').value}}});
+        if(error){b.disabled=false;b.textContent='Criar conta';m.textContent=/registered|already/i.test(error.message)?'Já existe uma conta com este e-mail.':'Não foi possível criar a conta. Tente de novo.';return}
+        if(data.session)return ok();   // sem confirmação de e-mail: segue para o ecrã "à espera de aprovação"
+        formLogin('Conta criada. Confirme o e-mail que enviámos e depois entre. A Administração tem de aprovar o seu acesso.','entrar').then(ok);
+      };
+    }
+    document.querySelector('#t-e').onclick=()=>formLogin('','entrar').then(ok);
+    document.querySelector('#t-c').onclick=()=>formLogin('','criar').then(ok);
   });
   const bloqueio=(titulo,txt)=>{ecra(`<h2>${esc(titulo)}</h2><p>${esc(txt)}</p><button id="lg-s">Sair</button>`);document.querySelector('#lg-s').onclick=N.sair;return new Promise(()=>{})};
 
@@ -89,9 +125,9 @@
   N.iniciar=async()=>{
     let {data:{session}}=await sb.auth.getSession();
     if(!session){await formLogin();({data:{session}}=await sb.auth.getSession())}
-    const {data:p,error}=await sb.from('perfis').select('email,nome,perfil,funcionario_id,ativo').eq('id',session.user.id).maybeSingle();
+    const {data:p,error}=await sb.from('perfis').select('email,nome,perfil,funcionario_id,ativo,pedido').eq('id',session.user.id).maybeSingle();
     if(error||!p)return bloqueio('Sem acesso','Não foi possível ler o seu perfil. Tente de novo mais tarde.');
-    if(!p.ativo||p.perfil==='pendente')return bloqueio('Conta à espera de aprovação','A Administração ainda não ativou a sua conta.');
+    if(!p.ativo||p.perfil==='pendente')return bloqueio('Conta à espera de aprovação','A Administração ainda não aprovou o seu acesso'+(p.pedido?' à área '+AREAS[p.pedido]:'')+'. Volte a entrar mais tarde.');
     if(!PERFIL_MAX.has(p.perfil))return bloqueio('Perfil ainda não disponível','O acesso deste perfil chega na próxima fase. Fale com a Administração.');
     N.eu=p;realtime();document.body.classList.remove('landing');
     return {db:N.db,id:session.user.id,perfil:p.perfil,funcionario:p.funcionario_id,email:p.email,nome:p.nome};

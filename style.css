@@ -371,3 +371,5 @@ main h2{font-weight:650;letter-spacing:-.01em}
 button.de,[data-a=rmFunc]{box-shadow:none}
 /* quadros de resumo mais leves */
 .stat{box-shadow:none}
+.login .seg{align-self:flex-start}
+.pill .x{border:0;background:none;box-shadow:none;padding:0 0 0 4px;min-height:0;color:var(--mut);cursor:pointer}

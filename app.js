@@ -1795,16 +1795,25 @@ function render(){
 const PERF_N={adm:'Administração',rh:'RH',sec:'Secretaria',fin:'Finanças',com:'Gestor Comercial',prof:'Professor',pendente:'Pendente'};
 function utilHTML(){
   if(!S.nuvem||S.perfil!=='adm')return '';
-  if(!S._utilOk){S._utilOk=1;CADNUVEM.listar().then(l=>{S.util=l;render()}).catch(()=>{S._utilOk=0;S.util=[]})}
-  const l=S.util||[];
+  if(!S._utilOk){S._utilOk=1;Promise.all([CADNUVEM.listar(),CADNUVEM.admins()]).then(([l,a])=>{S.util=l;S.admEm=a;render()}).catch(()=>{S._utilOk=0;S.util=[]})}
+  const l=S.util||[],pend=l.filter(u=>u.perfil==='pendente'&&!u.ativo),resto=l.filter(u=>!(u.perfil==='pendente'&&!u.ativo));
   return `<div class="card stack"><div class="row between"><h3>${ic('user',20)} Utilizadores</h3><button class="pri" data-a="uNovo">Nova conta</button></div>
   <p class="small mut">Quem pode entrar no sistema. Só a Administração cria contas. Quem estiver "Pendente" ou inativo não tem acesso.</p>
-  ${l.length?`<div class="stack">${l.map(u=>`<div class="obj"><div><b>${esc(u.nome||u.email)}</b><div class="small mut">${esc(u.email)} · ${PERF_N[u.perfil]||u.perfil}${u.id===S.nuvem.id?' · (você)':''}</div></div><div class="row"><span class="pill ${u.ativo?'ok':'at'}">${u.ativo?'Ativo':'Inativo'}</span><button data-a="uEdit" data-id="${u.id}">Editar</button></div></div>`).join('')}</div>`:'<p class="mut">A carregar…</p>'}</div>`;
+  ${pend.length?`<div class="note apv"><b>${pend.length} pedido(s) à espera de aprovação</b></div><div class="stack">${pend.map(u=>`<div class="obj"><div><b>${esc(u.nome||u.email)}</b><div class="small mut">${esc(u.email)} · pede acesso a ${PERF_N[u.pedido]||'(não indicou)'}</div></div><div class="row">${u.pedido?`<button class="pri" data-a="uAprova" data-id="${u.id}">Aprovar</button>`:`<button data-a="uEdit" data-id="${u.id}">Escolher área</button>`}<button class="de" data-a="uRecusa" data-id="${u.id}">Recusar</button></div></div>`).join('')}</div>`:''}
+  ${resto.length?`<div class="stack">${resto.map(u=>`<div class="obj"><div><b>${esc(u.nome||u.email)}</b><div class="small mut">${esc(u.email)} · ${PERF_N[u.perfil]||u.perfil}${u.id===S.nuvem.id?' · (você)':''}</div></div><div class="row"><span class="pill ${u.ativo?'ok':'at'}">${u.ativo?'Ativo':'Inativo'}</span><button data-a="uEdit" data-id="${u.id}">Editar</button></div></div>`).join('')}</div>`:(pend.length?'':'<p class="mut">A carregar…</p>')}
+  <div class="stack"><h4>Administradores por e-mail</h4><p class="small mut">Quem se registar com um destes e-mails e confirmar o e-mail entra logo como Administração, sem aprovação.</p>
+  <div class="row">${(S.admEm||[]).map(e=>`<span class="pill">${esc(e)} <button class="x" data-a="aDel" data-id="${esc(e)}" aria-label="Remover">×</button></span>`).join('')}<button data-a="aNovo">Adicionar e-mail</button></div></div></div>`;
 }
 const recarregaUtil=()=>{S._utilOk=0;render()};
 const gerarSenha=()=>{const c='abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789';const r=crypto.getRandomValues(new Uint8Array(14));return [...r].map(x=>c[x%c.length]).join('')};
 const campoSenha=()=>`<label class="full">Palavra-passe (mínimo 10 caracteres)<input name="password" value="${gerarSenha()}" minlength="10" autocomplete="off"></label><p class="small mut full">Anote-a e envie-a à pessoa. Depois de gravar já não é possível vê-la, só mudar para outra.</p>`;
 const optPerf=()=>Object.fromEntries(Object.entries(PERF_N).filter(([k])=>k!=='pendente'));
+function uAprova(id){const u=(S.util||[]).find(x=>x.id===id);if(!u||!u.pedido)return;
+  CADNUVEM.atualizar(id,{perfil:u.pedido,ativo:true}).then(()=>{recarregaUtil();toast('Acesso aprovado: '+PERF_N[u.pedido]+'.')}).catch(()=>toast('Não foi possível aprovar.'))}
+function uRecusa(id){const u=(S.util||[]).find(x=>x.id===id);
+  abrir('Recusar pedido',`<p class="full">Recusar o pedido de <b>${esc(u?.email||'')}</b>? A conta é apagada e a pessoa não consegue entrar.</p>`,async()=>{try{await CADNUVEM.fn({acao:'apagar',id});recarregaUtil();toast('Pedido recusado.')}catch(e){$('#erro').textContent=e.message;return false}},'Sim, recusar')}
+function aNovo(){abrir('Novo administrador',campo('email','E-mail','','type="email" required'),async v=>{try{await CADNUVEM.addAdmin(v.email);recarregaUtil()}catch{$('#erro').textContent='Não foi possível adicionar.';return false}},'Adicionar')}
+function aDel(e){if(e===S.nuvem.email)return toast('Não pode remover o seu próprio e-mail.');CADNUVEM.delAdmin(e).then(recarregaUtil).catch(()=>toast('Não foi possível remover.'))}
 function uNovo(){
   abrir('Nova conta',campo('email','E-mail','','type="email" required')+campo('nome','Nome','')+sel('perfil','Perfil','rh',optPerf())+campoSenha(),async v=>{
     try{await CADNUVEM.fn({acao:'criar',email:v.email,nome:v.nome,perfil:v.perfil,password:v.password});recarregaUtil();toast('Conta criada. Envie o e-mail e a palavra-passe à pessoa.')}
@@ -1934,6 +1943,10 @@ document.addEventListener('click',e=>{
   if(a==='perfil'){if(v==='prof'||v==='com'){const fs=lista();if(!fs.length)return toast('Ainda não há funcionários cadastrados. Entre como RH ou Administração para os adicionar.');abrir(v==='com'?'Entrar como Gestor Comercial':'Entrar como professor',sel('fid','Quem é?',(v==='com'&&fs.find(f=>norm((f.funcoes||[]).join(' ')).includes('comercial'))?.id)||fs[0].id,Object.fromEntries(fs.map(f=>[f.id,f.nome]))),x=>{entrarPerfil(v,x.fid)},'Entrar')}else entrarPerfil(v)}
   if(a==='sairNuvem')return CADNUVEM.sair();
   if(a==='uNovo')return uNovo();
+  if(a==='uAprova')return uAprova(id);
+  if(a==='uRecusa')return uRecusa(id);
+  if(a==='aNovo')return aNovo();
+  if(a==='aDel')return aDel(id);
   if(a==='uEdit')return uEdit(id);
   if(a==='uSenha')return uSenha(id);
   if(a==='uDel')return uDel(id);
