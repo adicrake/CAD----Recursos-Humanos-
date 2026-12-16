@@ -177,6 +177,9 @@ document.addEventListener('change',e=>{
   f.text().then(t=>{
     let d;try{d=JSON.parse(t)}catch{return toast('Este ficheiro não é uma cópia de segurança válida.')}
     if(!(d.funcs||d.funcionarios))return toast('Este ficheiro não é uma cópia de segurança válida.');
+    if(S.nuvem)return confirmar(`Enviar a cópia “${f.name}” para a nuvem? Os registos com o mesmo código serão substituídos; os outros ficam como estão.`,async()=>{
+      const o={funcionarios:d.funcs||d.funcionarios,registos:d.regs||d.registos,avaliacoes:d.avals||d.avaliacoes,fotos:d.fotos,candidatos:d.cands||d.candidatos,metas:d.metas,reunioes:d.reun||d.reunioes,clientes:d.clientes,alunos:d.alunos,pagos:d.pagos,materiais:d.materiais,tesouraria:d.tes,actividades:d.activs||d.actividades,aprovacoes:d.aprov};
+      try{const n=await CADNUVEM.enviar(o);const c={};for(const k of ['moeda','divisor','irtOn','irtMin','equip','critCand','precos','venc','pecas','parc','inscricao','ocultar','coresMod'])if(d[k]!==undefined)c[k]=d[k];if(Object.keys(c).length)await db.collection('config').doc('geral').set({...c});toast(n+' registos enviados para a nuvem.')}catch(e){toast('Não foi possível enviar. Só a Administração pode importar, e os dados têm de ser válidos.')}});
     confirmar(`Repor a cópia “${f.name}”? Os dados actuais deste navegador serão substituídos.`,()=>{aplicar(d);guardarLocal();render();toast('Cópia reposta.')});
     const d2=$('#dlg');d2.querySelector('.pri').textContent='Sim, repor';
   });
@@ -1761,7 +1764,7 @@ function render(){
   if(S.perfil==='sec'&&S.area==='sec')nv=nv.filter(x=>NAVSECR.includes(x[0]));
   if(S.area==='com'&&S.perfil==='com')nv=[...nv,['perfil','O meu perfil','user']];
   $('#nav').innerHTML=nv.map(([v,n,i])=>`<button data-a="ir" data-v="${v}" aria-current="${viewNav()===v}">${ic(i,18)}<span>${n}</span></button>`).join('');
-  $('#quem').innerHTML=pm?`<span class="small mut">${pm.n}${S.perfil==='prof'&&S.funcs[S.profId]?' · '+esc(S.funcs[S.profId].nome):''}</span><button data-a="trocar">Trocar perfil</button>`:'';
+  $('#quem').innerHTML=pm?`<span class="small mut">${pm.n}${S.perfil==='prof'&&S.funcs[S.profId]?' · '+esc(S.funcs[S.profId].nome):''}</span>${S.travado?'':'<button data-a="trocar">Trocar perfil</button>'}${S.nuvem?'<button data-a="sairNuvem">Sair</button>':''}`:'';
   $('#logo').innerHTML=logoHTML('hlogo');
   document.querySelector('header .marca small').textContent=S.perfil?{ini:'Companhia de Artes e Desportos',rh:'Recursos Humanos',sec:'Secretaria',tes:'Finanças',com:'Gestor Comercial',def:'Definições',apr:'Aprovações',prof:'O meu perfil'}[S.area]:'Companhia de Artes e Desportos';
   $('#banner').innerHTML=S.view==='inicio'&&bannerSrc()?`<img class="faixa" src="${bannerSrc()}" alt="">`:'';
@@ -1897,6 +1900,7 @@ document.addEventListener('click',e=>{
   if(a==='rmObj')confirmar('Remover este objectivo?',()=>mudaSemana(f.id,w=>delete w.objectivos[id]));
   if(a==='verAval'){S.view='perfil';S.id=f.id;S.tab='aval';render();scrollTo(0,0)}
   if(a==='perfil'){if(v==='prof'||v==='com'){const fs=lista();if(!fs.length)return toast('Ainda não há funcionários cadastrados. Entre como RH ou Administração para os adicionar.');abrir(v==='com'?'Entrar como Gestor Comercial':'Entrar como professor',sel('fid','Quem é?',(v==='com'&&fs.find(f=>norm((f.funcoes||[]).join(' ')).includes('comercial'))?.id)||fs[0].id,Object.fromEntries(fs.map(f=>[f.id,f.nome]))),x=>{entrarPerfil(v,x.fid)},'Entrar')}else entrarPerfil(v)}
+  if(a==='sairNuvem')return CADNUVEM.sair();
   if(a==='trocar'){S.perfil='';document.body.classList.remove('menu');render();scrollTo(0,0)}
   if(a==='aprOk')decidirApr(id,true);
   if(a==='aprNao')decidirApr(id,false);
@@ -2101,9 +2105,12 @@ const aviso=m=>$('#banner').innerHTML=`<p class="note">${m}</p>`;
 const semGuardar=()=>aviso('Modo de demonstração: os dados não ficam guardados. Abra o site no claude.ai com a sua conta para os guardar.');
 (async()=>{
   const use=async n=>{try{return window.claude?await claude.use(n):null}catch{return null}};
-  const [d,u,down]=await Promise.all([use('db'),use('user'),use('downloads')]);dl=down;
+  let nuvem=null;
+  if(window.CADNUVEM&&CADNUVEM.ativo){nuvem=await CADNUVEM.iniciar();dl=descarregarNavegador;S.nuvem=nuvem}
+  const [d,u,down]=nuvem?[nuvem.db,null,dl]:await Promise.all([use('db'),use('user'),use('downloads')]);if(!nuvem)dl=down;
   if(u&&await u.canEdit()===false){$('#app').textContent='Acesso reservado. Só a direcção autorizada pode ver estes dados.';return}
   db=d;
+  if(nuvem){S.perfil=nuvem.perfil;const [ar,vw]=PERFIS[nuvem.perfil].ent;S.area=ar;S.view=vw;S.tab='perfil';S.travado=nuvem.perfil!=='adm'}
   if(!db){
     if(!window.claude){local=true;dl=descarregarNavegador;
       try{aplicar(JSON.parse(localStorage.getItem(CHAVE))||{})}catch{}

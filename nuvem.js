@@ -1,0 +1,93 @@
+/* CAD · ligação ao Supabase (login + base de dados).
+   Só usa a chave pública (publishable). A segurança vem das regras RLS na base de dados. */
+(function(){
+  const CFG={url:'https://ylaelefbmzacxeeycqjh.supabase.co',key:'sb_publishable_PZctqsnyzEQzuVhupv9hkw_xBqwCGFa'};
+  const N={ativo:!!(CFG.url&&CFG.key&&window.supabase),sb:null,eu:null};
+  if(!N.ativo){window.CADNUVEM=N;return}
+  const sb=N.sb=window.supabase.createClient(CFG.url,CFG.key,{auth:{persistSession:true,autoRefreshToken:true}});
+  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const PERFIL_MAX=new Set(['adm','rh','sec','fin']); // fase 1; prof e com chegam na fase 2
+
+  /* adaptador com a mesma forma que a app já usa (db.collection().doc().set ...) */
+  const ouvintes={};            // col -> [fn]
+  const timers={};
+  const lerCol=async col=>{
+    if(col==='config'){
+      const {data,error}=await sb.from('config').select('k,v');if(error)throw error;
+      return (data||[]).map(r=>({id:r.k,data:()=>r.v}));
+    }
+    const {data,error}=await sb.from('docs').select('id,data').eq('col',col).limit(5000);if(error)throw error;
+    return (data||[]).map(r=>({id:r.id,data:()=>r.data}));
+  };
+  const notificar=col=>{
+    clearTimeout(timers[col]);
+    timers[col]=setTimeout(async()=>{
+      for(const o of (ouvintes[col]||[])){
+        try{const docs=await lerCol(col);o.cb(o.cfg?{exists:docs.some(d=>d.id==='geral'),data:()=>docs.find(d=>d.id==='geral')?.data()}:{docs})}
+        catch(e){o.err&&o.err(e)}
+      }
+    },120);
+  };
+  const escutar=(col,cb,err,cfg)=>{(ouvintes[col]??=[]).push({cb,err,cfg});notificar(col);return()=>{ouvintes[col]=ouvintes[col].filter(o=>o.cb!==cb)}};
+  N.db={
+    collection:col=>({
+      doc:id=>({
+        set:async data=>{
+          const r=col==='config'?await sb.from('config').upsert({k:id,v:data,atualizado_em:new Date().toISOString()})
+            :await sb.from('docs').upsert({col,id,data,atualizado_em:new Date().toISOString()});
+          if(r.error)throw r.error;notificar(col);
+        },
+        delete:async()=>{const r=await sb.from('docs').delete().eq('col',col).eq('id',id);if(r.error)throw r.error;notificar(col)}
+      }),
+      limit:()=>({onSnapshot:(cb,err)=>escutar(col,cb,err)})
+    }),
+    doc:path=>({onSnapshot:(cb,err)=>escutar(path.split('/')[0],cb,err,true)})
+  };
+  N.enviar=async mapa=>{          // mapa: {coleccao:{id:doc}} -> envia tudo para a nuvem
+    const linhas=[];
+    for(const [col,docs] of Object.entries(mapa)){
+      if(col==='config')continue;
+      for(const [id,d] of Object.entries(docs||{})){const x={...d};delete x.id;linhas.push({col,id,data:x})}
+    }
+    for(let i=0;i<linhas.length;i+=100){const {error}=await sb.from('docs').upsert(linhas.slice(i,i+100));if(error)throw error}
+    return linhas.length;
+  };
+  /* realtime: qualquer alteração de outra pessoa actualiza o ecrã */
+  const realtime=()=>{
+    sb.channel('cad').on('postgres_changes',{event:'*',schema:'public',table:'docs'},p=>{
+      const c=(p.new&&p.new.col)||(p.old&&p.old.col);if(c)notificar(c);else Object.keys(ouvintes).forEach(notificar)
+    }).on('postgres_changes',{event:'*',schema:'public',table:'config'},()=>notificar('config')).subscribe();
+  };
+  N.sair=async()=>{await sb.auth.signOut();location.reload()};
+
+  /* ecrãs de entrada */
+  const ecra=h=>{document.body.classList.add('landing');document.querySelector('#banner').innerHTML='';document.querySelector('#app').innerHTML=`<div class="login card stack"><span class="login-logo">CAD</span>${h}</div>`};
+  const formLogin=(msg)=>new Promise(ok=>{
+    ecra(`<h2>Entrar</h2><p class="small mut">Companhia de Artes e Desportos</p>
+      <label>E-mail<input type="email" id="lg-e" autocomplete="username"></label>
+      <label>Palavra-passe<input type="password" id="lg-p" autocomplete="current-password"></label>
+      <p class="erro" id="lg-m" role="alert">${esc(msg||'')}</p><button class="pri" id="lg-b">Entrar</button>`);
+    const b=document.querySelector('#lg-b'),m=document.querySelector('#lg-m');
+    const go=async()=>{
+      b.disabled=true;b.textContent='A entrar…';m.textContent='';
+      const {error}=await sb.auth.signInWithPassword({email:document.querySelector('#lg-e').value.trim(),password:document.querySelector('#lg-p').value});
+      if(error){b.disabled=false;b.textContent='Entrar';m.textContent='E-mail ou palavra-passe inválidos.';return}
+      ok();
+    };
+    b.onclick=go;document.querySelector('#lg-p').onkeydown=e=>{if(e.key==='Enter')go()};
+  });
+  const bloqueio=(titulo,txt)=>{ecra(`<h2>${esc(titulo)}</h2><p>${esc(txt)}</p><button id="lg-s">Sair</button>`);document.querySelector('#lg-s').onclick=N.sair;return new Promise(()=>{})};
+
+  /* devolve {db,perfil,funcionario,email} ou nunca resolve (fica no ecrã de login/bloqueio) */
+  N.iniciar=async()=>{
+    let {data:{session}}=await sb.auth.getSession();
+    if(!session){await formLogin();({data:{session}}=await sb.auth.getSession())}
+    const {data:p,error}=await sb.from('perfis').select('email,nome,perfil,funcionario_id,ativo').eq('id',session.user.id).maybeSingle();
+    if(error||!p)return bloqueio('Sem acesso','Não foi possível ler o seu perfil. Tente de novo mais tarde.');
+    if(!p.ativo||p.perfil==='pendente')return bloqueio('Conta à espera de aprovação','A Administração ainda não ativou a sua conta.');
+    if(!PERFIL_MAX.has(p.perfil))return bloqueio('Perfil ainda não disponível','O acesso deste perfil chega na próxima fase. Fale com a Administração.');
+    N.eu=p;realtime();document.body.classList.remove('landing');
+    return {db:N.db,perfil:p.perfil,funcionario:p.funcionario_id,email:p.email,nome:p.nome};
+  };
+  window.CADNUVEM=N;
+})();
