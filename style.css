@@ -51,7 +51,7 @@ h2 .ic{color:var(--purple)}h3 .ic{vertical-align:-4px;margin-right:4px;color:var
 /* 3. cabeçalho e navegação -------------------------------------------- */
 header{background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:30}
 header::before{content:"";display:block;height:3px;background:linear-gradient(90deg,var(--purple) 0 20%,var(--green) 20% 40%,var(--blue) 40% 60%,var(--orange) 60% 80%,var(--yellow) 80%)}
-.bar{display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:20px;padding-block:10px 0}
+.bar{display:grid;grid-template-columns:auto 1fr auto;align-items:center;column-gap:20px;padding-block:10px 0}
 #menu{display:contents}
 .marca{display:flex;align-items:center;gap:12px;background:none;border:0;padding:2px 0;text-align:left;color:var(--fg);min-height:0;border-radius:10px;grid-column:1;grid-row:1}
 .marca:hover{background:none;transform:none}
@@ -61,6 +61,7 @@ header::before{content:"";display:block;height:3px;background:linear-gradient(90
 .areas button{background:none;border:0;border-radius:9px;padding:6px 14px;color:var(--mut);font-weight:600;min-height:34px}
 .areas button:hover{color:var(--fg);background:none}
 .areas button.pri,.areas button.pri:hover{background:var(--card);color:var(--purple);box-shadow:var(--sh);filter:none}
+#quem{grid-column:3;grid-row:1;display:flex;align-items:center;gap:8px;margin-left:10px}#quem:empty{display:none}
 nav{grid-column:1/-1;grid-row:2;display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;margin-top:8px}
 nav::-webkit-scrollbar{display:none}nav:empty{display:none}
 nav button{background:none;border:0;border-bottom:2px solid transparent;border-radius:0;padding:10px 12px;color:var(--mut);font-weight:500;white-space:nowrap;min-height:0;box-shadow:none}
@@ -295,3 +296,51 @@ dialog::backdrop{background:rgba(22,36,71,.45);backdrop-filter:blur(2px)}
   body.a-imprimir #impressao{display:block}
   body.a-imprimir{background:#fff}
 }
+
+/* entrada (escolha do perfil) */
+body.landing header{display:none}
+body.landing main{max-width:1040px;padding-block:0 48px}
+body.landing::before,body.landing::after{content:"";position:fixed;z-index:-1;border-radius:50%;filter:blur(70px);opacity:.30;pointer-events:none}
+body.landing::before{width:520px;height:520px;left:-140px;top:-120px;background:radial-gradient(circle,#6d4bd1,transparent 70%)}
+body.landing::after{width:560px;height:560px;right:-160px;top:120px;background:radial-gradient(circle,#2563eb,transparent 70%)}
+.entrada{display:flex;flex-direction:column;gap:30px;position:relative}
+.entrada::before{content:"";position:absolute;z-index:-1;width:420px;height:420px;left:38%;top:360px;border-radius:50%;filter:blur(80px);opacity:.22;background:radial-gradient(circle,#f08a24,#17a26b 55%,transparent 72%);pointer-events:none}
+.ent-hero{padding:56px 0 6px;display:flex;flex-direction:column;align-items:flex-start;gap:12px;max-width:640px}
+.ent-logo .logo{height:64px;box-shadow:var(--sh);border-radius:16px}
+.eyebrow{font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--purple)}
+.ent-hero h1{margin:0;font:700 clamp(34px,6vw,54px)/1.05 var(--disp);letter-spacing:-.03em;color:var(--fg)}
+.ent-hero h1 span{background:linear-gradient(90deg,var(--purple),var(--blue) 45%,var(--green));-webkit-background-clip:text;background-clip:text;color:transparent}
+.ent-hero p{margin:0;color:var(--mut);font-size:17px}
+.perfis{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr))}
+.pcard{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:8px;text-align:left;padding:22px 22px 20px;min-height:176px;justify-content:flex-start;border-radius:20px;background:color-mix(in srgb,var(--card) 88%,transparent);backdrop-filter:blur(6px);border:1px solid var(--line);box-shadow:var(--sh);overflow:hidden;animation:entra .5s var(--ease) both;animation-delay:var(--d,0ms);transition:transform .22s var(--ease),box-shadow .22s var(--ease),border-color .22s}
+.pcard::before{content:"";position:absolute;left:0;right:0;top:0;height:4px;background:var(--pc)}
+.pcard::after{content:"";position:absolute;right:-40px;bottom:-40px;width:130px;height:130px;border-radius:50%;background:var(--pc);opacity:.08;transition:transform .35s var(--ease),opacity .35s}
+.pcard:hover{transform:translateY(-4px);box-shadow:var(--sh2);border-color:var(--pc);background:var(--card)}
+.pcard:hover::after{transform:scale(1.5);opacity:.14}
+.pcard b{font:700 19px var(--disp);letter-spacing:-.01em}
+.pcard .small{line-height:1.45}
+.pic{display:grid;place-items:center;width:48px;height:48px;border-radius:14px;background:color-mix(in srgb,var(--pc) 14%,transparent);color:var(--pc)}
+.pcard .entra{margin-top:auto;padding-top:8px;display:inline-flex;align-items:center;gap:4px;font-weight:600;font-size:13px;color:var(--pc);opacity:0;transform:translateX(-6px);transition:all .22s var(--ease)}
+.pcard:hover .entra,.pcard:focus-visible .entra{opacity:1;transform:none}
+.ent-nota{margin:0}
+@media (hover:none){.pcard .entra{opacity:1;transform:none}}
+@media (max-width:640px){.ent-hero{padding-top:36px}.pcard{min-height:0;padding:18px}}
+/* pendente de aprovação: laranja */
+.apv{border-color:var(--orange)!important;background:var(--soft-o)!important}
+.card.apv{box-shadow:0 0 0 1px var(--orange)}
+.chip.apv{border-left-color:var(--orange)}
+.note.apv{display:block}.note.apv ul{margin:6px 0 0;padding-left:18px}
+.aluno-p{display:flex;flex-direction:column;gap:10px;align-items:flex-start}
+.aluno-p .av{width:44px;height:44px;font-size:16px}
+.badge{display:inline-block;min-width:18px;padding:0 6px;border-radius:99px;background:var(--hot);color:#fff;font-size:11px;font-weight:700;text-align:center}
+/* professor e gestor comercial: só vêem e pedem alterações */
+body.p-prof .hero [data-a=registo],body.p-prof .hero [data-a=msgFunc],body.p-prof .hero [data-a=rmFunc],body.p-prof .hero .btnfile,body.p-prof .hero [data-a=rmFoto],
+body.p-com .hero [data-a=registo],body.p-com .hero [data-a=msgFunc],body.p-com .hero [data-a=rmFunc],body.p-com .hero .btnfile,body.p-com .hero [data-a=rmFoto],
+body.p-prof #app [data-a=ir][data-v=lista],body.p-com #app [data-a=ir][data-v=lista],body.p-prof [data-a=addHorario],body.p-com [data-a=addHorario],
+body.p-prof .card.slot .sacoes,body.p-prof .chip[data-a=marcar],body.p-com .chip[data-a=marcar],
+body.p-prof form[data-novo=aval],body.p-com form[data-novo=aval],
+body.p-prof [data-a=colegio],body.p-com [data-a=colegio],body.p-prof [data-a=pago],body.p-com [data-a=pago],body.p-prof #irtOn,body.p-com #irtOn,body.p-prof label:has(#irtOn),body.p-com label:has(#irtOn),
+body.p-prof #app [data-a=registo],body.p-com #app [data-a=registo],body.p-prof #app [data-a=rmLocal],body.p-com #app [data-a=rmLocal],body.p-prof #app [data-a=csv],body.p-com #app [data-a=csv]{display:none}
+body.p-prof .chip[data-a=marcar],body.p-com .chip[data-a=marcar]{pointer-events:none}
+@media (max-width:820px){#quem{grid-column:auto;grid-row:auto;margin:auto 0 0;padding-top:12px;border-top:1px solid var(--line);flex-wrap:wrap}.bar{grid-template-columns:auto 1fr}}
+#areas:empty{display:none}
