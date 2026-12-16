@@ -730,6 +730,7 @@ function planoMensalHTML(pares,comNome,mes,titulo){
   <div class="rodape">As aulas a vermelho têm falta registada. Plano baseado no horário de cada local de trabalho.</div>`);
 }
 function planoMensal(f,mes=S.mes){
+  if(S.perfil==='com')return toast('O Gestor Comercial não pode imprimir o plano mensal.');
   const pares=f?(f.locais||[]).map(l=>[f,l]):todosPares(),[a,m]=mes.split('-');
   folha(`Plano mensal · ${MESES[+m-1]} ${a}`,planoMensalHTML(pares,!f,mes,f?f.nome:'Todos os funcionários'),`plano-mensal-${mes}${f?'-'+nomeSeguro(f.nome):''}.html`);
 }
@@ -1930,6 +1931,7 @@ document.addEventListener('click',e=>{
   if(a==='imprimir'&&S.folha)imprimir(S.folha.html);
   if(a==='pdf')baixarPDF();
   if(a==='baixarFolha'&&S.folha)guardarFicheiro(S.folha.ficheiro,FOLHA_DOC(S.folha.titulo,S.folha.html));
+  if(a==='plano'&&S.perfil==='com')return toast('O Gestor Comercial não pode imprimir o plano mensal.');
   if(a==='plano')planoMensal(S.view==='perfil'?S.funcs[S.id]:(S.agFunc&&S.funcs[S.agFunc])||null,(S.agData||hoje()).slice(0,7));
   if(a==='pend'){S.pend=S.pend===b.dataset.k?'':b.dataset.k;render()}
   if(a==='dia'){const n=+b.dataset.n;S.dData=n?somaDias(S.dData||hoje(),n):'';render()}

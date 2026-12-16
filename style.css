@@ -350,3 +350,24 @@ body.p-prof .chip[data-a=marcar],body.p-com .chip[data-a=marcar]{pointer-events:
 .login h2{margin:0}
 .login-logo{display:grid;place-items:center;width:48px;height:48px;border-radius:14px;background:var(--purple);color:#fff;font-weight:700;letter-spacing:.04em}
 .login .erro{color:#c0392b;min-height:1.2em;margin:0;font-size:.9rem}
+
+body.p-com [data-a=plano]{display:none!important}
+
+/* ===== polimento: mais calmo, menos ruído ===== */
+:root{--sh:0 1px 2px rgba(22,36,71,.04);--sh2:0 4px 16px rgba(22,36,71,.07)}
+header::before{height:0;background:none}
+header{border-bottom:1px solid var(--line)}
+.card,.hero,.heroP,.scroll{box-shadow:none}
+.grid>.card:hover{box-shadow:var(--sh2)}
+main h2{font-weight:650;letter-spacing:-.01em}
+/* separadores de página: linha por baixo em vez de botões com contorno */
+.row:has(>[data-a=tab]),.row:has(>[data-a=candDet]){gap:2px 22px;flex-wrap:nowrap;overflow-x:auto;border-bottom:1px solid var(--line);padding-bottom:0;scrollbar-width:none}
+.row:has(>[data-a=tab])::-webkit-scrollbar,.row:has(>[data-a=candDet])::-webkit-scrollbar{display:none}
+.row>[data-a=tab],.row>[data-a=candDet]{background:none;border:0;border-bottom:2px solid transparent;border-radius:0;box-shadow:none;padding:10px 2px;color:var(--mut);font-weight:500;white-space:nowrap;flex:0 0 auto}
+.row>[data-a=tab]:hover,.row>[data-a=candDet]:hover{background:none;color:var(--fg);filter:none}
+.row>[data-a=tab].pri,.row>[data-a=candDet].pri{background:none;color:var(--purple);border-bottom-color:var(--purple);font-weight:600}
+.row>[data-a=tab] svg{display:none}
+/* perigo discreto */
+button.de,[data-a=rmFunc]{box-shadow:none}
+/* quadros de resumo mais leves */
+.stat{box-shadow:none}
