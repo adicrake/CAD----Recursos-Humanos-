@@ -9,7 +9,7 @@
   const storage={getItem:k=>{try{return arm().getItem(k)}catch{return null}},setItem:(k,v)=>{try{arm().setItem(k,v)}catch{}},removeItem:k=>{try{localStorage.removeItem(k);sessionStorage.removeItem(k)}catch{}}};
   const sb=N.sb=window.supabase.createClient(CFG.url,CFG.key,{auth:{persistSession:true,autoRefreshToken:true,storage}});
   const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const PERFIL_MAX=new Set(['adm','rh','sec','fin']); // fase 1; prof e com chegam na fase 2
+  const PERFIL_MAX=new Set(['adm','rh','sec','fin','dir']); // fase 1; prof e com chegam na fase 2
 
   /* adaptador com a mesma forma que a app já usa (db.collection().doc().set ...) */
   const ouvintes={};            // col -> [fn]
@@ -71,6 +71,10 @@
   N.admins=async()=>{const {data,error}=await sb.from('admin_emails').select('email').order('email');if(error)throw error;return (data||[]).map(x=>x.email)};
   N.addAdmin=async e=>{const {error}=await sb.from('admin_emails').insert({email:e.trim().toLowerCase()});if(error)throw error};
   N.delAdmin=async e=>{const {error}=await sb.from('admin_emails').delete().eq('email',e);if(error)throw error};
+  /* ficheiros (documentos, fotos, comprovativos) no armazenamento privado da nuvem */
+  N.blobPut=async(id,blob)=>{const {error}=await sb.storage.from('ficheiros').upload(id,blob,{upsert:true,contentType:blob.type||'application/octet-stream'});if(error)throw error};
+  N.blobGet=async id=>{const {data,error}=await sb.storage.from('ficheiros').download(id);if(error)throw error;return data};
+  N.blobDel=async id=>{const {error}=await sb.storage.from('ficheiros').remove([id]);if(error)throw error};
   N.sair=async()=>{await sb.auth.signOut();location.reload()};
 
   /* ecrãs de entrada */

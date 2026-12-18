@@ -57,6 +57,7 @@ function modalidadesTodas(){
 }
 const coresDefHTML=()=>{const m=modalidadesTodas();return `<div class="card stack"><h3>${ic('estrela',20)} Cores das modalidades</h3><p class="small mut">Escolha a cor de cada modalidade. A mudança vale para todo o sistema: agenda, calendários, horários, turmas e alunos.</p>${m.length?`<div class="cores">${m.map(([k,n])=>`<label class="cor"><input type="color" data-cor="${esc(k)}" value="${corMod(n)}" aria-label="Cor de ${esc(n)}"><span>${esc(n)}</span></label>`).join('')}</div><div><button data-a="repCores">Repor cores automáticas</button></div>`:'<p class="mut">Ainda não há modalidades registadas.</p>'}</div>`};
 let db=null,dl=null,local=false;
+const arq=()=>local||!!S.nuvem;   // ficheiros (documentos, fotos, PDF): no computador ou na nuvem
 const CHAVE='cad-rh-dados';
 const dadosJSON=()=>JSON.stringify({funcs:rawFuncs(),regs:S.regs,avals:S.avals,fotos:S.fotos,equip:S.equip,moeda:S.moeda,divisor:S.divisor,irtOn:S.irtOn,irtMin:S.irtMin,cands:S.cands,metas:S.metas,reun:S.reun,critCand:S.critCand,clientes:S.clientes,alunos:S.alunos,pagos:S.pagos,materiais:S.materiais,tes:S.tes,inscricao:S.inscricao,ocultar:S.ocultar,activs:S.activs,aprov:S.aprov,precos:S.precos,venc:S.venc,pecas:S.pecas,inscricao:S.inscricao,ocultar:S.ocultar,parc:S.parc,coresMod:S.coresMod});
 let pasta=null,tPasta=0;
@@ -87,9 +88,9 @@ async function lerPasta(){
 const MAX_MB=20,urls={},DOCN={cv:'CV',bi:'BI',contrato:'Contrato',ata:'Acta',carta:'Primeira carta',outro:'Outro documento'};
 const nomeSeguro=n=>String(n).replace(/[\\/:*?"<>|]+/g,'_').trim()||'ficheiro';
 const bTx=async(modo,fn)=>{const d=await idb();return new Promise((ok,no)=>{const t=d.transaction('b',modo),q=fn(t.objectStore('b'));t.oncomplete=()=>ok(q&&q.result);t.onerror=t.onabort=()=>no(t.error)})};
-const blobPut=(id,b)=>bTx('readwrite',s=>s.put(b,id));
-const blobGet=id=>bTx('readonly',s=>s.get(id));
-const blobDel=id=>bTx('readwrite',s=>s.delete(id));
+const blobPut=(id,b)=>S.nuvem?CADNUVEM.blobPut(id,b):bTx('readwrite',s=>s.put(b,id));
+const blobGet=id=>S.nuvem?CADNUVEM.blobGet(id):bTx('readonly',s=>s.get(id));
+const blobDel=id=>S.nuvem?CADNUVEM.blobDel(id):bTx('readwrite',s=>s.delete(id));
 async function espelhar(f,sub,nome,blob){
   if(!pasta||S.view==='reuniao')return;
   try{
@@ -145,7 +146,7 @@ function tDocs(f,docs=[['cv','CV (PDF)'],['bi','BI (PDF ou foto)'],['contrato','
   <div class="gal">${g.map(x=>`<figure><button class="thumb" data-a="verImg" data-id="${esc(x.id)}" aria-label="Ampliar ${esc(x.nome)}"><img data-blob="${esc(x.id)}" alt="${esc(x.nome)}"></button><button class="del x" data-a="rmImg" data-id="${esc(x.id)}" aria-label="Remover ${esc(x.nome)}">×</button></figure>`).join('')||'<p class="mut">Ainda sem fotos. Use “Adicionar fotos” para escolher várias de uma vez.</p>'}</div></div>`;
 }
 document.addEventListener('click',async e=>{
-  const b=e.target.closest('[data-a="abrirDoc"],[data-a="rmDoc"],[data-a="verImg"],[data-a="rmImg"]');if(!b||!local)return;
+  const b=e.target.closest('[data-a="abrirDoc"],[data-a="rmDoc"],[data-a="verImg"],[data-a="rmImg"]');if(!b||!arq())return;
   const f=alvoEnt(),{a,k,id}=b.dataset;
   if(a==='abrirDoc'){try{const bl=await blobGet(f.docs[k].id);const l=document.createElement('a');l.href=URL.createObjectURL(bl);l.target='_blank';l.rel='noopener';l.click()}catch{toast('Não foi possível abrir o ficheiro.')}}
   if(a==='rmDoc')confirmar('Remover este ficheiro?',async()=>{const n=clone(f),d=n.docs[k];delete n.docs[k];const ok=await gravarEnt(n);if(ok)blobDel(d.id).catch(()=>{});return ok});
@@ -153,10 +154,14 @@ document.addEventListener('click',async e=>{
   if(a==='rmImg')confirmar('Remover esta foto da galeria?',async()=>{const n=clone(f);n.galeria=n.galeria.filter(x=>x.id!==id);const ok=await gravarEnt(n);if(ok)blobDel(id).catch(()=>{});return ok});
 });
 document.addEventListener('change',e=>{
-  const t=e.target;if(!local||!idEnt())return;
+  const t=e.target;if(!arq()||!idEnt())return;
   if(t.dataset.doc&&t.files[0]){guardarDoc(idEnt(),t.dataset.doc,t.files[0]);t.value=''}
   if('gal' in t.dataset&&t.files.length){guardarGaleria(idEnt(),[...t.files]);t.value=''}
 });
+function copiaNuvemHTML(){
+  return `<div class="card stack"><h3>Cópia de segurança</h3><p class="small mut">Descarregue uma cópia de tudo o que está na nuvem, ou reponha uma cópia antiga (por exemplo, a da versão do computador). Repor não apaga nada: os registos com o mesmo código são substituídos e os outros ficam como estão.</p>
+  <div class="row"><button data-a="backup">Descarregar cópia</button><label class="btnfile">Repor cópia (ficheiro .json)<input type="file" accept=".json,application/json" id="repor"></label></div></div>`;
+}
 function pastaHTML(){
   return `<div class="card stack"><h3>Dados no computador</h3><p class="small mut">${pasta?`Os dados são gravados na pasta <b>${esc(pasta.name)}</b>, no ficheiro ${FICHEIRO}. Faça uma cópia desta pasta de vez em quando.`:'Os dados ficam apenas neste navegador.'}</p>
   ${temPasta()?`<div><button class="pri" data-a="pasta">${pasta?'Mudar de pasta':'Guardar numa pasta do computador'}</button></div>`:'<p class="small warn">Para guardar numa pasta, abra o site no Chrome ou no Edge.</p>'}
@@ -172,7 +177,7 @@ document.addEventListener('click',async e=>{
   }catch(err){if(err.name!=='AbortError'){pasta=null;toast('Não foi possível usar esta pasta.')}}
 });
 document.addEventListener('change',e=>{
-  if(e.target.id!=='repor'||!local||!e.target.files[0])return;
+  if(e.target.id!=='repor'||!arq()||!e.target.files[0])return;
   const f=e.target.files[0];e.target.value='';
   f.text().then(t=>{
     let d;try{d=JSON.parse(t)}catch{return toast('Este ficheiro não é uma cópia de segurança válida.')}
@@ -195,7 +200,7 @@ const hd=(l,d)=>l.horas?.[d]||{entrada:l.entrada,saida:l.saida};
 const hora=h=>h.entrada?`${esc(h.entrada)}–${esc(h.saida)}`:'Hora por definir';
 const IRT=0.065,cent=n=>Math.round(n*100)/100;
 const mensal=(f,campo,mes)=>S.regs[f.id+'_'+mes.slice(0,4)]?.[campo]?.[mes];
-const irtActivo=f=>S.irtOn!==false&&f.irt!==false;
+const irtActivo=(f,l)=>S.irtOn!==false&&f.irt!==false&&l?.irt!==false;
 const pagaveis=f=>(f.locais||[]).filter(l=>!l.incluido);
 const diaSemana=data=>DIAS[(new Date(data+'T12:00:00').getDay()+6)%7];
 const desconta=r=>(r.estado==='falta'||r.estado==='justificada')&&(r.descontar??(r.estado==='falta'?'sim':'nao'))==='sim';
@@ -259,7 +264,7 @@ function calc(f,l,mes,modo){
   }
   const sal=cent(bruto-desc);
   const salMes=modo==='final'?sal:null;
-  const irt=irtActivo(f)&&(modo==='final'?sal:calc(f,l,mes,'final').sal)>(+S.irtMin||0)?cent(sal*IRT):0;
+  const irt=irtActivo(f,l)&&(modo==='final'?sal:calc(f,l,mes,'final').sal)>(+S.irtMin||0)?cent(sal*IRT):0;
   const col=modo==='final'?(l.baseColegio==='aula'?(comecou?aulas*(+l.valorColegio||0):0):base(l.baseColegio,l.valorColegio,false)):calc(f,l,mes,'final').col;
   return {aulas,manual,previstas,registadas,alunos,dias:devidas,devidas,devidasMes,dadas,valorAula,faltas,atrasos,fAtr,canceladas,porDia:valorAula,bruto,desc,sal,irt,liq:cent(sal-irt),col,ate,ratio};
 }
@@ -276,6 +281,7 @@ function stats(rs){
 }
 function toast(m){const er=$('#dlg').open&&$('#erro');if(er){er.textContent=m;er.scrollIntoView({block:'nearest'});return}const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>t.hidden=true,4000)}
 async function write(col,id,data){
+  if(S.perfil==='dir'){toast('A Direção só pode consultar. Nada foi alterado.');return false}
   const store={funcionarios:S.funcs,registos:S.regs,avaliacoes:S.avals,fotos:S.fotos,candidatos:S.cands,metas:S.metas,reunioes:S.reun,clientes:S.clientes,alunos:S.alunos,pagos:S.pagos,materiais:S.materiais,tesouraria:S.tes,actividades:S.activs,aprovacoes:S.aprov}[col];
   try{
     if(db){const ref=db.collection(col).doc(id);data?await ref.set(data):await ref.delete()}
@@ -521,7 +527,7 @@ function agendaHTML(pares,comNome){
 }
 const todosPares=()=>lista().flatMap(f=>(f.locais||[]).map(l=>[f,l]));
 const activos=()=>lista().filter(f=>f.estado!=='Inactivo');
-const itensPend=()=>[...S.equip.map(e=>['eq:'+e,e,PEND_ICO[e]||'check']),...(local?[['doc:contrato','Contrato','file'],['doc:cv','CV','file'],['doc:bi','BI','card']]:[])];
+const itensPend=()=>[...S.equip.map(e=>['eq:'+e,e,PEND_ICO[e]||'check']),...(arq()?[['doc:contrato','Contrato','file'],['doc:cv','CV','file'],['doc:bi','BI','card']]:[])];
 const tem=(f,k)=>k.startsWith('eq:')?!!f.equip?.[k.slice(3)]:!!f.docs?.[k.slice(4)];
 function pendenciasHTML(){
   const a=activos(),it=itensPend(),em=a.filter(f=>it.some(([k])=>!tem(f,k)));
@@ -596,7 +602,7 @@ function servico(f,l){
   <span>Aulas dadas</span><span>${c.dadas}</span>
   <span>Valor por aula</span><span>${money(cent(c.valorAula))}</span>
   <span>Desconto por faltas (${c.faltas} × ${money(cent(c.valorAula))})</span><span class="bad">− ${money(c.desc)}</span>
-  <span>IRT 6,5%</span><span class="bad">− ${money(c.irt)}</span>
+  <span>IRT 6,5% <label class="check small"><input type="checkbox" data-irtl="${esc(f.id)}|${esc(l.id)}" ${l.irt!==false?'checked':''}> neste local</label></span><span class="bad">− ${money(c.irt)}</span>
   <span><b>Líquido a pagar ao professor (até ${dataPT(c.ate).slice(0,5)})</b></span><span><b>${money(c.liq)}</b></span>
   <span class="est">Estimativa no fim do mês</span><span class="est">${money(calc(f,l,S.mes,'final').liq)}</span>
   <span class="sec">Colégio paga</span><span class="sec">${oculto(c.col?money(c.col):'Por definir')}</span><span class="sec">Margem CAD (fim do mês)</span><span class="sec">${oculto(c.col?money(c.col-calc(f,l,S.mes,'final').sal):'—')}</span></div>
@@ -666,7 +672,7 @@ async function baixarPDF(){
 }
 function folha(titulo,html,ficheiro,extra=''){
   S.folha={html,ficheiro,titulo};
-  abrir(esc(titulo),`<div class="full"><div class="row folhabtn">${local?`<button type="button" class="pri" data-a="pdf">${ic('down',16)} Descarregar PDF</button><button type="button" data-a="imprimir">${ic('print',16)} Imprimir</button>`:''}${dl?`<button type="button" data-a="baixarFolha">${ic('down',16)} Descarregar</button>`:''}</div>${extra}<div class="folha">${html}</div></div>`,()=>{},'Fechar');
+  abrir(esc(titulo),`<div class="full"><div class="row folhabtn">${arq()?`<button type="button" class="pri" data-a="pdf">${ic('down',16)} Descarregar PDF</button><button type="button" data-a="imprimir">${ic('print',16)} Imprimir</button>`:''}${dl?`<button type="button" data-a="baixarFolha">${ic('down',16)} Descarregar</button>`:''}</div>${extra}<div class="folha">${html}</div></div>`,()=>{},'Fechar');
   $('#dlg').classList.add('larga');
 }
 function calMesHTML(f,mes,ate){
@@ -737,7 +743,7 @@ function planoMensal(f,mes=S.mes){
 function vPerfil(){
   const f=S.funcs[S.id];if(!f){S.view='lista';return ''}
   const tabs={perfil:'Perfil',docs:'Documentos e galeria',plano:'Plano semanal',aval:'Avaliação',locais:'Locais de Trabalho',funcoes:'Funções e modalidades',agenda:'Agenda',cal:'Calendário de presenças',assid:'Assiduidade',pag:'Remuneração'};
-  if(!local)delete tabs.docs;
+  if(!arq())delete tabs.docs;
   if(S.perfil==='prof')Object.assign(tabs,{alunos:'Os meus alunos'});
   if(souPessoa()){const ok=S.perfil==='prof'?['perfil','alunos','locais','agenda','aval','cal','pag']:['perfil','locais','aval','cal','pag'];const t2={};ok.forEach(k=>{if(tabs[k])t2[k]=tabs[k]});for(const k of Object.keys(tabs))delete tabs[k];Object.assign(tabs,t2);if(!tabs[S.tab])S.tab='perfil'}
   const corpo={alunos:()=>tMeusAlunos(f),perfil:()=>tPerfil(f),docs:()=>tDocs(f),plano:()=>tPlano(f),aval:()=>tAval(f),locais:()=>tLocais(f),funcoes:()=>`<div class="grid">${chips(f,'funcoes','Funções','Ex.: Professor de Ballet')}${chips(f,'modalidades','Modalidades','Ex.: Hip Hop')}</div>`,agenda:()=>vAgenda([f],false),cal:()=>tCal(f),assid:()=>tAssid(f),pag:()=>tabelaPag([f])}[S.tab]();
@@ -840,7 +846,7 @@ function formCand(c){
 }
 function vCandidato(){
   const c=S.cands[S.id];if(!c){S.view='cand';return ''}
-  const tabs={perfil:'Perfil',...(local?{docs:'Documentos e galeria'}:{}),aval:'Avaliação'};
+  const tabs={perfil:'Perfil',...(arq()?{docs:'Documentos e galeria'}:{}),aval:'Avaliação'};
   const p=c.perfil||{},linhas=[['Telefone',c.telefone],['E-mail',c.email],['N.º do documento',c.doc],['Função a que se candidata',c.pretendida],['Modalidade',c.modalidade],['Data da candidatura',dataPT(c.criado)],...PERFIL.filter(([k])=>CPERF.includes(k)).map(([k,n,t])=>[n,t==='date'?dataPT(p[k]):p[k]]),['Observações',c.obs]];
   const corpo={perfil:()=>`<div class="card"><h3>Dados da candidatura</h3><div class="campos">${linhas.map(([n,v])=>`<div><small>${n}</small>${esc(v||'—')}</div>`).join('')}</div></div>`,docs:()=>tDocs(c),aval:()=>tAvalCand(c)}[S.candDet in tabs?S.candDet:'perfil']();
   return `<div><button data-a="ir" data-v="cand">← Candidaturas</button></div>
@@ -959,7 +965,7 @@ function vReuniao(){
   <div class="card"><div class="row between"><h3>${ic('lista',20)} Presenças (${c.pres} presentes · ${c.atr} atrasos · ${c.aus} ausentes)</h3><button data-a="todosPres">Marcar todos presentes</button></div>
   <div class="scroll" style="margin-top:10px"><table><tr><th>Funcionário</th><th>Quem apareceu?</th></tr>${fs.map(f=>`<tr><td>${esc(f.nome)}</td><td><div class="row">${Object.entries(PRES).map(([k,n])=>`<button class="${r.pres?.[f.id]===k?(k==='presente'?'on':k==='atraso'?'amb':'off'):''}" data-a="pres" data-f="${esc(f.id)}" data-v="${k}" aria-pressed="${r.pres?.[f.id]===k}">${n}</button>`).join('')}</div></td></tr>`).join('')||'<tr><td colspan="2" class="mut">Ainda não há funcionários.</td></tr>'}</table></div></div>
   <div class="card"><h3>${ic('file',20)} Registo da reunião</h3><form data-novo="ata"><div class="form">${CAMPOS_ATA.map(([k,t])=>`<label class="full">${t}<textarea name="${k}" rows="${k==='ata'?6:3}">${esc(r[k])}</textarea></label>`).join('')}</div><button class="pri">Guardar registo</button></form></div>
-  ${local?cartaoDoc(r,'ata','Acta em PDF (ou foto)'):'<p class="small mut">Para anexar a acta em PDF, use a versão do computador. Aqui pode escrever a acta no campo acima.</p>'}`;
+  ${arq()?cartaoDoc(r,'ata','Acta em PDF (ou foto)'):'<p class="small mut">Para anexar a acta em PDF, use a versão do computador. Aqui pode escrever a acta no campo acima.</p>'}`;
 }
 /* =====================  SECRETARIA  ===================== */
 const SECV=['cObj','cFunil','tResumo','tEntradas','tSaidas','sDef','sPainel','sColegios','sCliente','sDom','sCentro','sAluno','sPag','sMat','sCal'];
@@ -1164,6 +1170,7 @@ const PERFIS={
   com:{n:'Gestor Comercial',d:'Colégios, funil, facturas, o seu calendário de objectivos e o seu perfil.',i:'escola',areas:['com'],ent:['com','sColegios'],cor:'#f08a24'},
   sec:{n:'Secretaria',d:'Inscrições, cadastro de alunos e venda de materiais.',i:'casa',areas:['sec'],ent:['sec','sDom'],cor:'#17a26b'},
   fin:{n:'Finanças',d:'Acompanha as entradas e as saídas.',i:'pag',areas:['tes'],ent:['tes','tResumo'],cor:'#d9a400'},
+  dir:{n:'Direção',d:'Só consulta: vê tudo, não altera nada.',i:'melhor',areas:['ini','rh','sec','tes','com'],ent:['ini','inicio'],cor:'#7c3aed'},
   prof:{n:'Professor',d:'O seu perfil, os seus alunos e o seu calendário. As edições esperam aprovação.',i:'user',areas:['prof'],ent:['prof','perfil'],cor:'#0e9aa7'}
 };
 const AREAN={ini:'Início',rh:'RH',sec:'Secretaria',tes:'Finanças',com:'Gestor Comercial',def:'Definições',apr:'Aprovações',prof:'O meu perfil'};
@@ -1438,7 +1445,7 @@ function formTurma(c,t){
     (ct||com()?'':campo('valor','Quanto o colégio paga por esta turma',t?.valor,'type="number" min="0" step="any"')+sel('base','Paga',t?.base||'mes',BASES))+(ct?'':campo('nAlunos','N.º de alunos (se não os cadastrar um a um)',t?.nAlunos,'type="number" min="0"'))+
     `<fieldset class="full"><legend>Dias</legend><div class="checks">${DIAS.map(d=>`<label class="check"><input type="checkbox" name="dias" value="${d}" ${(t?.dias||[]).includes(d)?'checked':''}> ${d}</label>`).join('')}</div></fieldset>
     <fieldset class="full"><legend>Alunos ${ct?'do Centro':'do colégio'} (${al.length})</legend><div class="checks">${al.map(x=>`<label class="check"><input type="checkbox" name="al" value="${esc(x.id)}" ${(t?.alunos||[]).includes(x.id)?'checked':''}> ${esc(x.nome)}</label>`).join('')||'<span class="mut small">Cadastre primeiro os alunos.</span>'}</div></fieldset>`,
-  (v,fd)=>{const n=clone(c);n.turmas??=[];const item={...(t||{}),id:t?.id||uid(),nome:v.nome.trim(),modalidade:v.modalidade,prof:v.prof,hora:v.hora,fim:v.fim,inicio:v.inicio,ate:v.ate,rh:v.rh,dias:fd.getAll('dias'),alunos:fd.getAll('al')};if(!ct){if(!com()){item.valor=+v.valor||0;item.base=v.base}item.nAlunos=+v.nAlunos||0}const i=n.turmas.findIndex(x=>x.id===item.id);i<0?n.turmas.push(item):n.turmas[i]=item;return saveCli(n)});
+  async(v,fd)=>{const n=clone(c);n.turmas??=[];const item={...(t||{}),id:t?.id||uid(),nome:v.nome.trim(),modalidade:v.modalidade,prof:v.prof,hora:v.hora,fim:v.fim,inicio:v.inicio,ate:v.ate,rh:v.rh,dias:fd.getAll('dias'),alunos:fd.getAll('al')};if(!ct){if(!com()){item.valor=+v.valor||0;item.base=v.base}item.nAlunos=+v.nAlunos||0}const i=n.turmas.findIndex(x=>x.id===item.id);i<0?n.turmas.push(item):n.turmas[i]=item;const ok=await saveCli(n);if(ok){const m=await sincTurma(n,item);if(m)setTimeout(()=>toast(m),80)}return ok});
 }
 function formAulaT(c,t,iso){
   const k=iso+'|'+t.id,cur=(c.cal||{})[k]||'prevista';
@@ -1723,6 +1730,33 @@ function formPago(mes,e,valor){
   async v=>{const comp=await compNovo(v,null),nr=proxNr(v.data.slice(0,4));return mudaPag(mes,d=>{d.itens[e.id]={data:v.data,valor:+v.valor||0,forma:v.forma,nr,...(comp?{comp}:{})}})});
 }
 const minLoc=l=>{const h=x=>{const m=/^(\d+):(\d+)/.exec(x||'');return m?+m[1]*60+ +m[2]:null},a=h(l.entrada),b=h(l.saida);return a!=null&&b!=null&&b>a?b-a:45};
+async function sincLocal(f,l){   // o local do funcionário muda a turma do colégio (e cria o colégio se ainda não existe)
+  if(souPessoa()||!l||l.estado==='Inactivo'||!['Colégio','Centro CAD'].includes(l.tipo)||(l.tipo==='Colégio'&&!l.instituicao))return '';
+  const chave=f.id+'|'+l.id,centro=l.tipo==='Centro CAD';
+  let c=centro?clone(centroDoc()):listaCli().find(x=>norm(x.nome)===norm(l.instituicao)),novo=false;
+  if(!c){c={id:uid(),nome:l.instituicao,inicio:l.inicio||hoje(),valor:0,tipoPag:'turma',totalAlunos:'',mods:[],turmas:[],estado:'Activo'};novo=true}else c=clone(c);
+  c.turmas??=[];c.mods??=[];
+  const nova={modalidade:l.modalidade||'',hora:l.entrada||'',fim:l.saida||'',dias:l.dias||[],prof:f.id,nAlunos:+l.alunos||0,...(centro?{}:{valor:+l.valorColegio||0,base:l.baseColegio||'mes'})};
+  let t=c.turmas.find(x=>x.rh===chave);
+  if(!t){c.turmas.push({id:uid(),rh:chave,nome:`${l.modalidade||'Turma'} · ${f.nome}`,alunos:[],...nova})}
+  else{const k=x=>JSON.stringify([x.modalidade,x.hora,x.fim,x.dias,x.prof,x.valor,x.base,x.nAlunos]);const a=k(t);Object.assign(t,nova);if(k(t)===a&&!novo)return ''}
+  if(l.modalidade&&!c.mods.some(m=>norm(m.nome)===norm(l.modalidade)))c.mods.push({id:uid(),nome:l.modalidade,min:minLoc(l)});
+  if(!c.tipoPag)c.tipoPag=c.turmas.some(x=>+x.valor)?'turma':'fixo';
+  return await saveCli(c)?(novo?`Colégio «${c.nome}» criado com este horário.`:`Atualizado também no ${centro?'Centro CAD':'colégio «'+c.nome+'»'}.`):'';
+}
+async function sincTurma(c,t){   // a turma do colégio muda o local do funcionário
+  if(souPessoa()||!t||!t.rh)return '';
+  const [fid,lid]=String(t.rh).split('|'),f0=S.funcs[fid],l0=f0?.locais?.find(x=>x.id===lid);if(!l0)return '';
+  const f=clone(f0),l=f.locais.find(x=>x.id===lid);
+  const nv={modalidade:t.modalidade||'',entrada:t.hora||'',saida:t.fim||'',dias:t.dias||[],alunos:+t.nAlunos||0};
+  if(!c.centro&&!com()){nv.valorColegio=+t.valor||0;nv.baseColegio=t.base||'mes'}
+  const k=x=>JSON.stringify(Object.keys(nv).map(y=>x[y]??''));const a=k(l);
+  if((t.hora||'')!==(l.entrada||'')||(t.fim||'')!==(l.saida||'')){l.horas={};(t.dias||[]).forEach(d=>{l.horas[d]={entrada:t.hora||'',saida:t.fim||''}})}
+  else{const h={};(t.dias||[]).forEach(d=>{h[d]=l.horas?.[d]||{entrada:t.hora||'',saida:t.fim||''}});l.horas=h}
+  Object.assign(l,nv);
+  if(k(l)===a&&JSON.stringify(l.horas)===JSON.stringify(l0.horas))return '';
+  return await saveFunc(f)?`Atualizado também na ficha de ${f.nome} (RH).`:'';
+}
 async function importarRH(){
   let nc=0,nt=0,na=0,nm=0;
   for(const f of lista())for(const l of (f.locais||[])){
@@ -1785,14 +1819,14 @@ function render(){
   if(S.view==='lista')h=`<div class="row between"><h2>Funcionários</h2><button class="pri" data-a="novoFunc">Adicionar funcionário</button></div><input type="search" id="q" aria-label="Pesquisar" placeholder="Pesquisar nome, função, modalidade ou instituição" value="${esc(S.q)}"><div class="grid" id="res">${vLista()}</div>`;
   if(S.view==='agenda'){const fs=S.agFunc&&S.funcs[S.agFunc]?[S.funcs[S.agFunc]]:lista();h=`<h2>${ic('agenda',28)} Agenda geral</h2>${vAgenda(fs,true)}`}
   if(S.view==='pag')h=`<h2>${ic('pag',28)} Pagamentos</h2>${tabelaPag(lista())}`;
-  if(S.view==='def')h=`<h2>${ic('def',28)} Definições</h2>${utilHTML()}<div class="card stack"><label>IRT: só descontar em serviços acima de <input type="number" min="0" id="irtMin" value="${+S.irtMin}"></label><label>Aulas a dar no mês (para descontar faltas a quem recebe por mês ou por aluno) <select id="divisor">${[['horario','Valor do mês ÷ aulas do horário nesse mês (recomendado)'],['22','Valor do mês ÷ 22'],['30','Valor do mês ÷ 30']].map(([v,n])=>`<option value="${v}" ${v===S.divisor?'selected':''}>${n}</option>`).join('')}</select></label><label>Moeda <select id="moeda">${['Kz','€','MT','R$','CVE','USD'].map(m=>`<option ${m===S.moeda?'selected':''}>${m}</option>`).join('')}</select></label>${secDefHTML()}${local?pastaHTML():''}${dl?'<div><button data-a="backup">Descarregar cópia de segurança</button></div>':''}</div>`;
+  if(S.view==='def')h=`<h2>${ic('def',28)} Definições</h2>${utilHTML()}<div class="card stack"><label>IRT: só descontar em serviços acima de <input type="number" min="0" id="irtMin" value="${+S.irtMin}"></label><label>Aulas a dar no mês (para descontar faltas a quem recebe por mês ou por aluno) <select id="divisor">${[['horario','Valor do mês ÷ aulas do horário nesse mês (recomendado)'],['22','Valor do mês ÷ 22'],['30','Valor do mês ÷ 30']].map(([v,n])=>`<option value="${v}" ${v===S.divisor?'selected':''}>${n}</option>`).join('')}</select></label><label>Moeda <select id="moeda">${['Kz','€','MT','R$','CVE','USD'].map(m=>`<option ${m===S.moeda?'selected':''}>${m}</option>`).join('')}</select></label>${secDefHTML()}${local?pastaHTML():''}${dl&&!S.nuvem?'<div><button data-a="backup">Descarregar cópia de segurança</button></div>':''}</div>${S.nuvem&&S.perfil==='adm'?copiaNuvemHTML():''}`;
   {const kv=S.area+'|'+S.view+'|'+S.id+'|'+S.cid+'|'+S.aid;$('#app').classList.toggle('anim',kv!==S._kv);S._kv=kv}
   $('#app').innerHTML=h;rotular();carregarBlobs();
   if(foco){const e=document.getElementById(foco);if(e)e.focus({preventScroll:true})}
 }
 
 /* ---------- formulários ---------- */
-const PERF_N={adm:'Administração',rh:'RH',sec:'Secretaria',fin:'Finanças',com:'Gestor Comercial',prof:'Professor',pendente:'Pendente'};
+const PERF_N={dir:'Direção',adm:'Administração',rh:'RH',sec:'Secretaria',fin:'Finanças',com:'Gestor Comercial',prof:'Professor',pendente:'Pendente'};
 function utilHTML(){
   if(!S.nuvem||S.perfil!=='adm')return '';
   if(!S._utilOk){S._utilOk=1;Promise.all([CADNUVEM.listar(),CADNUVEM.admins()]).then(([l,a])=>{S.util=l;S.admEm=a;render()}).catch(()=>{S._utilOk=0;S.util=[]})}
@@ -1854,8 +1888,8 @@ function lerHorario(v,fd){
   return {dias,horas,entrada:horas[dias[0]]?.entrada||'',saida:horas[dias[0]]?.saida||''};
 }
 function formHorario(f,l){
-  abrir('Editar horário',`<p class="full">${esc(f.nome)} · ${esc(l.instituicao)} · ${esc(l.funcao)}</p>`+grelha(l),(v,fd)=>{const h=lerHorario(v,fd);if(!h)return false;
-    const n=clone(S.funcs[f.id]);Object.assign(n.locais.find(x=>x.id===l.id),h);return saveFunc(n)});
+  abrir('Editar horário',`<p class="full">${esc(f.nome)} · ${esc(l.instituicao)} · ${esc(l.funcao)}</p>`+grelha(l),async(v,fd)=>{const h=lerHorario(v,fd);if(!h)return false;
+    const n=clone(S.funcs[f.id]);Object.assign(n.locais.find(x=>x.id===l.id),h);const ok=await saveFunc(n);if(ok){const m=await sincLocal(n,n.locais.find(x=>x.id===l.id));if(m)setTimeout(()=>toast(m),80)}return ok});
 }
 function escolherFunc(){
   if(!lista().length)return formFunc();
@@ -1875,12 +1909,12 @@ function formLocal(f,l={},nota=''){
   grelha(l)+sel('vinculo','Tipo de vínculo',l.vinculo||VINC[2],VINC)+
   sel('pagoEm','Pagamento deste local',l.incluido?l.pagoEm:'',Object.fromEntries([['','Tem salário próprio'],...(f.locais||[]).filter(x=>!x.incluido&&x.id!==l.id).map(x=>[x.id,`Incluído em: ${x.instituicao} (${BASES[x.base]}, ${x.salario})`])]))+campo('salario','Salário do professor',l.salario,'type="number" min="0" step="any"')+campo('previstas','Aulas a dar por mês (opcional: se vazio, conta pelo horário)',l.previstas,'type="number" min="0"')+campo('diasMes','Dias de trabalho no mês (pago por mês)',l.diasMes,'type="number" min="1" max="31"')+sel('base','Salário pago',l.base||'mes',BASES)+
   campo('valorColegio','Valor que o colégio/cliente paga',l.valorColegio,'type="number" min="0" step="any"')+sel('baseColegio','Colégio/cliente paga',l.baseColegio||'mes',BASES)+
-  campo('alunos','Número de alunos',l.alunos,'type="number" min="0"')+campo('inicio','Data de início',l.inicio||hoje(),'type="date"')+sel('estado','Estado',l.estado||'Activo',['Activo','Inactivo'])+
+  campo('alunos','Número de alunos',l.alunos,'type="number" min="0"')+campo('inicio','Data de início',l.inicio||hoje(),'type="date"')+sel('irt','Descontar IRT neste local?',l.irt===false?'nao':'sim',{sim:'Sim',nao:'Não'})+sel('estado','Estado',l.estado||'Activo',['Activo','Inactivo'])+
   `<label class="full">Observações<textarea name="obs" rows="2">${esc(l.obs)}</textarea></label>`,
-  async(v,fd)=>{const h=lerHorario(v,fd);if(!h)return false;Object.assign(v,h);v.incluido=!!v.pagoEm;
+  async(v,fd)=>{const h=lerHorario(v,fd);if(!h)return false;Object.assign(v,h);v.incluido=!!v.pagoEm;v.irt=v.irt!=='nao';
     const n=clone(S.funcs[f.id]);const item={...v,id:l.id||uid()};const i=n.locais.findIndex(x=>x.id===item.id);i<0?n.locais.push(item):n.locais[i]=item;
     for(const [k,x] of [['funcoes',v.funcao],['modalidades',v.modalidade]])if(x&&!(n[k]??=[]).includes(x))n[k].push(x);
-    return saveFunc(n)});
+    const ok=await saveFunc(n);if(ok){const m=await sincLocal(n,item);if(m)setTimeout(()=>toast(m),80)}return ok});
 }
 function formRegisto(f,{local,dia,data:dIn,reg}={}){
   if(!f)return;
@@ -2142,6 +2176,7 @@ document.addEventListener('change',e=>{
   if(t.id==='irtMin')config('irtMin',Math.max(0,+t.value||0));
   if(t.id==='irtOn')config('irtOn',t.checked);
   if(t.dataset.irt){const f=clone(S.funcs[t.dataset.irt]);f.irt=t.checked;saveFunc(f)}
+  if(t.dataset.irtl){const [fid,lid]=t.dataset.irtl.split('|'),f=clone(S.funcs[fid]),l=f?.locais?.find(x=>x.id===lid);if(l){l.irt=t.checked;saveFunc(f)}}
   if(t.dataset.em)doMes(t.dataset.em,d=>{d.emissao??={};if(t.value)d.emissao[S.mes]=t.value;else delete d.emissao[S.mes]});
   if(t.dataset.emfull)doMes(t.dataset.emfull,d=>{(d.emissaoFull??={})[S.mes]=t.checked});
   if(t.dataset.ex)doMes(t.dataset.ex,d=>{(d.extra??={})[S.mes]=Math.max(0,+t.value||0)});
