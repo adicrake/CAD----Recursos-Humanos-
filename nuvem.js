@@ -11,36 +11,51 @@
   const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const PERFIL_MAX=new Set(['adm','rh','sec','fin','dir']); // fase 1; prof e com chegam na fase 2
 
-  /* adaptador com a mesma forma que a app já usa (db.collection().doc().set ...) */
-  const ouvintes={};            // col -> [fn]
+  /* adaptador com a mesma forma que a app já usa (db.collection().doc().set ...)
+     Cada colecção é lida UMA vez e fica em memória; depois só se aplicam as alterações (as nossas e as dos outros). */
+  const mem={};                 // col -> Map(id -> dados)
+  const lida={};                // col -> Promise da leitura inicial
+  const ouvintes={};            // col -> [{cb,err,cfg}]
   const timers={};
-  const lerCol=async col=>{
-    if(col==='config'){
-      const {data,error}=await sb.from('config').select('k,v');if(error)throw error;
-      return (data||[]).map(r=>({id:r.k,data:()=>r.v}));
-    }
+  const lerBruto=async col=>{
+    if(col==='config'){const {data,error}=await sb.from('config').select('k,v');if(error)throw error;return (data||[]).map(r=>[r.k,r.v])}
     const {data,error}=await sb.from('docs').select('id,data').eq('col',col).limit(5000);if(error)throw error;
-    return (data||[]).map(r=>({id:r.id,data:()=>r.data}));
+    return (data||[]).map(r=>[r.id,r.data]);
   };
-  const notificar=col=>{
+  const carregar=col=>lida[col]??=lerBruto(col).then(l=>{mem[col]=new Map(l)}).catch(e=>{delete lida[col];throw e});
+  const emitir=col=>{
     clearTimeout(timers[col]);
-    timers[col]=setTimeout(async()=>{
-      for(const o of (ouvintes[col]||[])){
-        try{const docs=await lerCol(col);o.cb(o.cfg?{exists:docs.some(d=>d.id==='geral'),data:()=>docs.find(d=>d.id==='geral')?.data()}:{docs})}
-        catch(e){o.err&&o.err(e)}
-      }
-    },120);
+    timers[col]=setTimeout(()=>{
+      const m=mem[col];if(!m)return;
+      const docs=[...m].map(([id,d])=>({id,data:()=>d}));
+      for(const o of (ouvintes[col]||[]))o.cb(o.cfg?{exists:m.has('geral'),data:()=>m.get('geral')}:{docs});
+    },25);
   };
-  const escutar=(col,cb,err,cfg)=>{(ouvintes[col]??=[]).push({cb,err,cfg});notificar(col);return()=>{ouvintes[col]=ouvintes[col].filter(o=>o.cb!==cb)}};
+  const escutar=(col,cb,err,cfg)=>{
+    (ouvintes[col]??=[]).push({cb,err,cfg});
+    carregar(col).then(()=>emitir(col)).catch(e=>err&&err(e));
+    return()=>{ouvintes[col]=ouvintes[col].filter(o=>o.cb!==cb)};
+  };
+  const aplicar=(col,id,dados)=>{          // devolve true se algo mudou
+    const m=mem[col];if(!m)return false;
+    if(dados===null){if(!m.has(id))return false;m.delete(id);return true}
+    if(m.has(id)&&JSON.stringify(m.get(id))===JSON.stringify(dados))return false;
+    m.set(id,dados);return true;
+  };
   N.db={
     collection:col=>({
       doc:id=>({
         set:async data=>{
-          const r=col==='config'?await sb.from('config').upsert({k:id,v:data,atualizado_em:new Date().toISOString()})
-            :await sb.from('docs').upsert({col,id,data,atualizado_em:new Date().toISOString()});
-          if(r.error)throw r.error;notificar(col);
+          await carregar(col);const antes=mem[col].get(id);
+          const agora=new Date().toISOString();
+          const r=col==='config'?await sb.from('config').upsert({k:id,v:data,atualizado_em:agora}):await sb.from('docs').upsert({col,id,data,atualizado_em:agora});
+          if(r.error)throw r.error;
+          if(aplicar(col,id,data))emitir(col);
         },
-        delete:async()=>{const r=await sb.from('docs').delete().eq('col',col).eq('id',id);if(r.error)throw r.error;notificar(col)}
+        delete:async()=>{
+          const r=await sb.from('docs').delete().eq('col',col).eq('id',id);if(r.error)throw r.error;
+          if(aplicar(col,id,null))emitir(col);
+        }
       }),
       limit:()=>({onSnapshot:(cb,err)=>escutar(col,cb,err)})
     }),
@@ -55,11 +70,15 @@
     for(let i=0;i<linhas.length;i+=100){const {error}=await sb.from('docs').upsert(linhas.slice(i,i+100));if(error)throw error}
     return linhas.length;
   };
-  /* realtime: qualquer alteração de outra pessoa actualiza o ecrã */
+  /* realtime: o que outra pessoa altera chega já pronto, sem voltar a ler a colecção */
   const realtime=()=>{
     sb.channel('cad').on('postgres_changes',{event:'*',schema:'public',table:'docs'},p=>{
-      const c=(p.new&&p.new.col)||(p.old&&p.old.col);if(c)notificar(c);else Object.keys(ouvintes).forEach(notificar)
-    }).on('postgres_changes',{event:'*',schema:'public',table:'config'},()=>notificar('config')).subscribe();
+      const n=p.new&&p.new.col?p.new:null,o=p.old&&p.old.col?p.old:null,col=(n||o||{}).col;if(!col||!mem[col])return;
+      if(p.eventType==='DELETE'){if(o&&aplicar(col,o.id,null))emitir(col)}
+      else if(n&&aplicar(col,n.id,n.data))emitir(col);
+    }).on('postgres_changes',{event:'*',schema:'public',table:'config'},p=>{
+      if(!mem.config)return;const n=p.new&&p.new.k?p.new:null;if(n&&aplicar('config',n.k,n.v))emitir('config');
+    }).subscribe();
   };
   N.listar=async()=>{const {data,error}=await sb.from('perfis').select('id,email,nome,perfil,pedido,funcionario_id,ativo,criado_em').order('criado_em');if(error)throw error;return data||[]};
   N.atualizar=async(id,campos)=>{const {error}=await sb.from('perfis').update(campos).eq('id',id);if(error)throw error};

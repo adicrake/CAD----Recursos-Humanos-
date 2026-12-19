@@ -283,12 +283,16 @@ function toast(m){const er=$('#dlg').open&&$('#erro');if(er){er.textContent=m;er
 async function write(col,id,data){
   if(S.perfil==='dir'){toast('A Direção só pode consultar. Nada foi alterado.');return false}
   const store={funcionarios:S.funcs,registos:S.regs,avaliacoes:S.avals,fotos:S.fotos,candidatos:S.cands,metas:S.metas,reunioes:S.reun,clientes:S.clientes,alunos:S.alunos,pagos:S.pagos,materiais:S.materiais,tesouraria:S.tes,actividades:S.activs,aprovacoes:S.aprov}[col];
+  const antes=store?store[id]:undefined;
+  if(store){data?store[id]={...data,id}:delete store[id]}else if(data)Object.assign(S,data);
+  render();
   try{
     if(db){const ref=db.collection(col).doc(id);data?await ref.set(data):await ref.delete()}
-    if(store){data?store[id]={...data,id}:delete store[id]}else if(data)Object.assign(S,data);
     if(local)guardarLocal();
-    render();return true;
-  }catch(e){toast('Não foi possível guardar. Verifique a ligação e as permissões, depois tente de novo.');return false}
+    return true;
+  }catch(e){
+    if(store){antes?store[id]=antes:delete store[id]}
+    render();toast('Não foi possível guardar. Verifique a ligação e as permissões, depois tente de novo.');return false}
 }
 
 const pendF=id=>Object.values(S.aprov).filter(a=>a.func===id&&a.estado==='Pendente'&&(a.tipo||'dados')==='dados').sort((a,b)=>a.data.localeCompare(b.data));
@@ -2208,11 +2212,12 @@ const semGuardar=()=>aviso('Modo de demonstração: os dados não ficam guardado
   const falta=new Set(['funcionarios','registos']);
   const timer=setTimeout(()=>aviso('Ainda não foi possível carregar os dados. Verifique a ligação.'),10000);
   const falha=()=>{clearTimeout(timer);aviso('Não foi possível ler os dados. Recarregue a página.')};
+  let rt;const renderSoon=()=>{clearTimeout(rt);rt=setTimeout(render,60)};
   const ouvir=(col,key)=>db.collection(col).limit(1000).onSnapshot(s=>{
     S[key]=Object.fromEntries(s.docs.map(x=>[x.id,{...clone(x.data()),id:x.id}]));
     falta.delete(col);if(!falta.size){clearTimeout(timer);$('#banner').innerHTML='';S.ready=true;render()}
   },falha);
   ouvir('funcionarios','funcs');ouvir('registos','regs');
-  for(const [col,key] of [['avaliacoes','avals'],['fotos','fotos'],['candidatos','cands'],['metas','metas'],['reunioes','reun'],['clientes','clientes'],['alunos','alunos'],['pagos','pagos'],['materiais','materiais'],['tesouraria','tes'],['actividades','activs'],['aprovacoes','aprov']])db.collection(col).limit(1000).onSnapshot(s=>{S[key]=Object.fromEntries(s.docs.map(x=>[x.id,{...clone(x.data()),id:x.id}]));render()},falha);
-  db.doc('config/geral').onSnapshot(s=>{if(s.exists){Object.assign(S,s.data());if(!S.equip.includes('Cartão'))S.equip.push('Cartão');render()}},falha);
+  for(const [col,key] of [['avaliacoes','avals'],['fotos','fotos'],['candidatos','cands'],['metas','metas'],['reunioes','reun'],['clientes','clientes'],['alunos','alunos'],['pagos','pagos'],['materiais','materiais'],['tesouraria','tes'],['actividades','activs'],['aprovacoes','aprov']])db.collection(col).limit(1000).onSnapshot(s=>{S[key]=Object.fromEntries(s.docs.map(x=>[x.id,{...clone(x.data()),id:x.id}]));renderSoon()},falha);
+  db.doc('config/geral').onSnapshot(s=>{if(s.exists){Object.assign(S,s.data());if(!S.equip.includes('Cartão'))S.equip.push('Cartão');renderSoon()}},falha);
 })();
