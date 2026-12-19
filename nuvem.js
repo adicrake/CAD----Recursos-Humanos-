@@ -9,7 +9,8 @@
   const storage={getItem:k=>{try{return arm().getItem(k)}catch{return null}},setItem:(k,v)=>{try{arm().setItem(k,v)}catch{}},removeItem:k=>{try{localStorage.removeItem(k);sessionStorage.removeItem(k)}catch{}}};
   const sb=N.sb=window.supabase.createClient(CFG.url,CFG.key,{auth:{persistSession:true,autoRefreshToken:true,storage}});
   const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const PERFIL_MAX=new Set(['adm','rh','sec','fin','dir']); // fase 1; prof e com chegam na fase 2
+  const PERFIL_MAX=new Set(['adm','rh','sec','fin','prof','com']);
+  let restrito=false;           // prof e com: só leem por funções que filtram o que podem ver
 
   /* adaptador com a mesma forma que a app já usa (db.collection().doc().set ...)
      Cada colecção é lida UMA vez e fica em memória; depois só se aplicam as alterações (as nossas e as dos outros). */
@@ -18,6 +19,11 @@
   const ouvintes={};            // col -> [{cb,err,cfg}]
   const timers={};
   const lerBruto=async col=>{
+    if(restrito){
+      if(col==='config'){const {data,error}=await sb.rpc('ler_config');if(error)throw error;return data&&Object.keys(data).length?[['geral',data]]:[]}
+      const {data,error}=await sb.rpc('ler_colecao',{c:col});if(error)throw error;
+      return (data||[]).map(r=>[r.id,r.data]);
+    }
     if(col==='config'){const {data,error}=await sb.from('config').select('k,v');if(error)throw error;return (data||[]).map(r=>[r.k,r.v])}
     const {data,error}=await sb.from('docs').select('id,data').eq('col',col).limit(5000);if(error)throw error;
     return (data||[]).map(r=>[r.id,r.data]);
@@ -80,6 +86,20 @@
       if(!mem.config)return;const n=p.new&&p.new.k?p.new:null;if(n&&aplicar('config',n.k,n.v))emitir('config');
     }).subscribe();
   };
+  /* prof/com não têm tempo real: voltam a ler de minuto a minuto (e quando o separador volta a ficar visível) */
+  const refrescar=async()=>{
+    for(const col of Object.keys(lida)){
+      if(!mem[col])continue;
+      try{
+        const nova=new Map(await lerBruto(col));let mudou=nova.size!==mem[col].size;
+        if(!mudou)for(const [id,d] of nova)if(JSON.stringify(mem[col].get(id))!==JSON.stringify(d)){mudou=true;break}
+        if(mudou){mem[col]=nova;emitir(col)}
+      }catch{}
+    }
+  };
+  N.refrescar=refrescar;
+  const sondar=()=>{setInterval(()=>{if(!document.hidden)refrescar()},60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refrescar()})};
+  N.profProgresso=async(alunoId,entrada)=>{const {error}=await sb.rpc('prof_progresso',{aluno_id:alunoId,entrada});if(error)throw error};
   N.listar=async()=>{const {data,error}=await sb.from('perfis').select('id,email,nome,perfil,pedido,funcionario_id,ativo,criado_em').order('criado_em');if(error)throw error;return data||[]};
   N.atualizar=async(id,campos)=>{const {error}=await sb.from('perfis').update(campos).eq('id',id);if(error)throw error};
   N.fn=async corpo=>{  // chama a função de servidor 'utilizadores' (só a Administração é aceite)
@@ -152,8 +172,9 @@
     if(error||!p)return bloqueio('Sem acesso','Não foi possível ler o seu perfil. Tente de novo mais tarde.');
     if(!p.ativo||p.perfil==='pendente')return bloqueio('Conta à espera de aprovação','A Administração ainda não aprovou o seu acesso'+(p.pedido?' à área '+AREAS[p.pedido]:'')+'. Volte a entrar mais tarde.');
     if(!PERFIL_MAX.has(p.perfil))return bloqueio('Perfil ainda não disponível','O acesso deste perfil chega na próxima fase. Fale com a Administração.');
-    N.eu=p;realtime();document.body.classList.remove('landing');
-    return {db:N.db,id:session.user.id,perfil:p.perfil,funcionario:p.funcionario_id,email:p.email,nome:p.nome};
+    if((p.perfil==='prof'||p.perfil==='com')&&!p.funcionario_id)return bloqueio('Falta associar a sua ficha','A Administração ainda não ligou a sua conta à sua ficha de funcionário. Fale com a Administração.');
+    N.eu=p;restrito=(p.perfil==='prof'||p.perfil==='com');if(restrito)sondar();else realtime();document.body.classList.remove('landing');
+    return {db:N.db,restrito,id:session.user.id,perfil:p.perfil,funcionario:p.funcionario_id,email:p.email,nome:p.nome};
   };
   window.CADNUVEM=N;
 })();

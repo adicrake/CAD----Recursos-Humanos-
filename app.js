@@ -280,9 +280,11 @@ function stats(rs){
   return {total:rs.length,faltas,just:c('justificada'),atrasos,pct:rs.length?Math.round((rs.length-faltas)/rs.length*100)+'%':'—'};
 }
 function toast(m){const er=$('#dlg').open&&$('#erro');if(er){er.textContent=m;er.scrollIntoView({block:'nearest'});return}const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>t.hidden=true,4000)}
+const KEY={funcionarios:'funcs',registos:'regs',avaliacoes:'avals',fotos:'fotos',candidatos:'cands',metas:'metas',reunioes:'reun',clientes:'clientes',alunos:'alunos',pagos:'pagos',materiais:'materiais',tesouraria:'tes',actividades:'activs',aprovacoes:'aprov'};
+const ROTCOL={registos:'Presenças',avaliacoes:'Avaliação',fotos:'Foto',metas:'Objectivo',clientes:'Colégio',alunos:'Aluno',actividades:'Actividade'};
 async function write(col,id,data){
-  if(S.perfil==='dir'){toast('A Direção só pode consultar. Nada foi alterado.');return false}
-  const store={funcionarios:S.funcs,registos:S.regs,avaliacoes:S.avals,fotos:S.fotos,candidatos:S.cands,metas:S.metas,reunioes:S.reun,clientes:S.clientes,alunos:S.alunos,pagos:S.pagos,materiais:S.materiais,tesouraria:S.tes,actividades:S.activs,aprovacoes:S.aprov}[col];
+  if(S.nuvem&&souPessoa()&&col!=='aprovacoes')return pedirDoc(col,id,data);
+  const store=S[KEY[col]];
   const antes=store?store[id]:undefined;
   if(store){data?store[id]={...data,id}:delete store[id]}else if(data)Object.assign(S,data);
   render();
@@ -301,6 +303,18 @@ const souPessoa=()=>S.perfil==='prof'||S.perfil==='com';
 function aplicarPend(){
   for(const id in S._eff)if(S.funcs[id]===S._eff[id])S.funcs[id]=S._raw[id];
   S._eff={};S._raw={};
+  for(const o of S._ov||[]){const st=S[KEY[o.col]];if(!st)continue;if(o.eff===null){if(!(o.id in st)&&o.raw)st[o.id]=o.raw}else if(st[o.id]===o.eff){o.raw?st[o.id]=o.raw:delete st[o.id]}}
+  S._ov=[];
+  if(S.nuvem&&souPessoa())for(const a of Object.values(S.aprov)){
+    if(a.func!==S.profId||a.estado!=='Pendente')continue;
+    if(a.tipo==='doc'){const st=S[KEY[a.col]];if(!st)continue;const raw=st[a.docId];
+      if(a.op==='del'){delete st[a.docId];S._ov.push({col:a.col,id:a.docId,raw,eff:null})}
+      else{const eff={...clone(a.dados),id:a.docId,_apv:1};st[a.docId]=eff;S._ov.push({col:a.col,id:a.docId,raw,eff})}}
+    else if(a.tipo==='aluno'&&a.novo&&!S.alunos[a.alunoId]){
+      const eff={...clone(a.novo),id:a.alunoId,pendente:true};S.alunos[a.alunoId]=eff;S._ov.push({col:'alunos',id:a.alunoId,raw:null,eff});
+      const c=a.cliId&&a.cliId!=='centro-cad'?S.clientes[a.cliId]:null;
+      if(c&&a.turmaId){const n=clone(c),t=(n.turmas||[]).find(x=>x.id===a.turmaId);if(t){(t.alunos??=[]).push(a.alunoId);S.clientes[c.id]=n;S._ov.push({col:'clientes',id:c.id,raw:c,eff:n})}}}
+  }
   if(!souPessoa()||!S.funcs[S.profId])return;
   const id=S.profId,p=pendF(id);if(!p.length)return;
   const raw=S.funcs[id],eff=clone(raw);p.forEach(a=>Object.assign(eff,clone(a.depois)));
@@ -316,6 +330,21 @@ async function pedirAprov(id,depois){
   const a={tipo:'dados',por:raw.nome,func:id,data:base?.data||new Date().toISOString(),estado:'Pendente',campos,antes:Object.fromEntries(campos.map(k=>[k,limpa(raw[k])])),depois:Object.fromEntries(campos.map(k=>[k,limpa(depois[k])]))};
   const ok=await write('aprovacoes',base?base.id:uid(),a);if(ok)toast('Enviado para aprovação da Administração. Fica a laranja até ser aprovado.');return ok}
 const clone=o=>JSON.parse(JSON.stringify(o));
+/* Professor / Gestor Comercial na nuvem: nada é gravado directamente. Cada alteração vira um pedido que a Administração aprova. */
+async function pedirDoc(col,id,data){
+  if(col==='config'||col==='funcionarios'){toast('Esta alteração só a Administração pode fazer.');return false}
+  const aid=`d_${S.profId}_${col}_${id}`.replace(/[^\w-]/g,'_'),ex=S.aprov[aid];
+  const existia=ex?ex.existia:!!(S._ov||[]).every(o=>!(o.col===col&&o.id===id))&&!!S[KEY[col]]?.[id];
+  if(data){data=clone(data);delete data._apv;delete data.id}
+  if(!data&&ex&&!existia){return write('aprovacoes',aid,null)}      // apagar algo que ainda só existe como pedido
+  const nome=data?.nome||data?.titulo||S[KEY[col]]?.[id]?.nome||S[KEY[col]]?.[id]?.titulo||'';
+  const a={tipo:'doc',col,docId:id,op:data?'set':'del',dados:data||null,existia,por:S.funcs[S.profId]?.nome||'',func:S.profId,data:ex?.data||new Date().toISOString(),estado:'Pendente',titulo:`${data?(existia?'Alterar':'Criar'):'Remover'} · ${ROTCOL[col]||col}${nome?': '+nome:''}`,campos:[],antes:{},depois:{}};
+  const ok=await write('aprovacoes',aid,a);if(ok)setTimeout(()=>toast('Enviado para aprovação da Administração.'),80);return ok}
+const fundir=(col,real,novo)=>{
+  if(!real)return novo;
+  const m={...real,...novo};
+  if(col==='clientes'&&Array.isArray(novo.turmas))m.turmas=novo.turmas.map(t=>{const r=(real.turmas||[]).find(x=>x.id===t.id);return r?{...r,...t,alunos:[...new Set([...(r.alunos||[]),...(t.alunos||[])])]}:t});
+  return m};
 
 /* ---------- perfil, plano semanal e avaliação ---------- */
 const CRIT={qualidade:'Qualidade das aulas',pontualidade:'Pontualidade',alunos:'Relação com alunos e pais',equipa:'Trabalho em equipa',postura:'Postura e uso do uniforme'};
@@ -1174,7 +1203,6 @@ const PERFIS={
   com:{n:'Gestor Comercial',d:'Colégios, funil, facturas, o seu calendário de objectivos e o seu perfil.',i:'escola',areas:['com'],ent:['com','sColegios'],cor:'#f08a24'},
   sec:{n:'Secretaria',d:'Inscrições, cadastro de alunos e venda de materiais.',i:'casa',areas:['sec'],ent:['sec','sDom'],cor:'#17a26b'},
   fin:{n:'Finanças',d:'Acompanha as entradas e as saídas.',i:'pag',areas:['tes'],ent:['tes','tResumo'],cor:'#d9a400'},
-  dir:{n:'Direção',d:'Só consulta: vê tudo, não altera nada.',i:'melhor',areas:['ini','rh','sec','tes','com'],ent:['ini','inicio'],cor:'#7c3aed'},
   prof:{n:'Professor',d:'O seu perfil, os seus alunos e o seu calendário. As edições esperam aprovação.',i:'user',areas:['prof'],ent:['prof','perfil'],cor:'#0e9aa7'}
 };
 const AREAN={ini:'Início',rh:'RH',sec:'Secretaria',tes:'Finanças',com:'Gestor Comercial',def:'Definições',apr:'Aprovações',prof:'O meu perfil'};
@@ -1205,13 +1233,21 @@ function vApr(){
   return `<h2>${ic('check',28)} Aprovações</h2>
   ${cf.length?`<div class="note apv"><b>${ic('alert',16)} Conflitos de dados (${cf.length})</b><ul>${cf.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:''}
   ${p.length?p.map(a=>`<div class="card stack"><div class="row between"><div><h3>${esc(a.por)}</h3><div class="small">${esc(a.titulo||'')}</div><div class="small mut">Pediu em ${dataPT(a.data.slice(0,10))}</div></div><div class="row"><button class="grn" data-a="aprOk" data-id="${esc(a.id)}">Aprovar</button><button class="del" data-a="aprNao" data-id="${esc(a.id)}">Recusar</button></div></div>
-  <div class="scroll"><table><tr><th>Campo</th><th>Antes</th><th>Depois</th></tr>${a.campos.map(k=>`<tr><td>${esc(k)}</td><td>${fmtV((a.antes||{})[k])}</td><td>${fmtV((a.depois||{})[k])}</td></tr>`).join('')}</table></div></div>`).join(''):'<div class="card"><p class="mut">Não há edições à espera de aprovação.</p></div>'}
+  ${a.tipo==='doc'?`<p class="small mut">${a.op==='del'?'Pede para remover.':a.existia?'Pede para alterar o registo existente.':'Pede para criar um novo registo.'} Ao aprovar, as alterações são aplicadas e os campos que a pessoa não vê (valores, por exemplo) mantêm-se.</p>${a.op!=='del'?`<details><summary class="small">Ver o que será gravado</summary><pre class="small" style="white-space:pre-wrap;max-height:240px;overflow:auto">${esc(JSON.stringify(a.dados,null,1).slice(0,3000))}</pre></details>`:''}`:`<div class="scroll"><table><tr><th>Campo</th><th>Antes</th><th>Depois</th></tr>${a.campos.map(k=>`<tr><td>${esc(k)}</td><td>${fmtV((a.antes||{})[k])}</td><td>${fmtV((a.depois||{})[k])}</td></tr>`).join('')}</table></div>`}</div>`).join(''):'<div class="card"><p class="mut">Não há edições à espera de aprovação.</p></div>'}
   ${h.length?`<div class="card stack"><h3>Decididas recentemente</h3>${h.map(a=>`<div class="obj"><div><b>${esc(a.por)}</b><div class="small mut">${a.campos.map(esc).join(', ')}</div></div><span class="pill ${a.estado==='Aprovada'?'ok':'fa'}">${a.estado}</span></div>`).join('')}</div>`:''}`;
 }
 async function decidirApr(id,ok){
   const a=S.aprov[id];if(!a)return;
-  if((a.tipo||'dados')==='aluno'){
+  if(a.tipo==='doc'){
+    if(ok){const st=S[KEY[a.col]]||{},real=st[a.docId];
+      if(a.op==='del'){if(!await write(a.col,a.docId,null))return}
+      else{const {id:_i,...m}=fundir(a.col,real?clone(real):null,clone(a.dados));if(!await write(a.col,a.docId,m))return}}
+  }else if((a.tipo||'dados')==='aluno'){
     const al=S.alunos[a.alunoId];
+    if(ok&&a.novo&&!al){const {id:_i,...n}=clone(a.novo);n.pendente=false;if(!await write('alunos',a.alunoId,n))return;
+      const c=a.cliId?(a.cliId==='centro-cad'?centroDoc():S.clientes[a.cliId]):null;
+      if(c&&a.turmaId){const x=clone(c),t=(x.turmas||[]).find(y=>y.id===a.turmaId);if(t&&!(t.alunos||[]).includes(a.alunoId)){(t.alunos??=[]).push(a.alunoId);if(!await saveCli(x))return}}
+    }else
     if(ok){if(al&&!await saveAl({...clone(al),pendente:false}))return}
     else{
       const c=a.cliId?(a.cliId==='centro-cad'?centroDoc():S.clientes[a.cliId]):null;
@@ -1536,19 +1572,22 @@ function tMeusAlunos(f){
 }
 function formAvalAluno(a){
   abrir('Avaliar '+esc(a.nome),campo('data','Data',hoje(),'type="date" required')+campo('apr','Nível de aprendizagem (0 a 10)',null,'type="number" min="0" max="10" step="0.5" required')+campo('mot','Motivação (0 a 10)',null,'type="number" min="0" max="10" step="0.5" required')+campo('esq','Domínio do esquema (0 a 10)',null,'type="number" min="0" max="10" step="0.5" required')+'<label class="full">Observações<textarea name="obs" rows="2"></textarea></label>',
-  async v=>{const x=clone(S.alunos[a.id]);(x.prog??=[]).push({id:uid(),data:v.data,apr:+v.apr,mot:+v.mot,esq:+v.esq,obs:v.obs,por:S.profId});if(await saveAl(x))toast('Avaliação guardada.')});
+  async v=>{const e={id:uid(),data:v.data,apr:+v.apr,mot:+v.mot,esq:+v.esq,obs:v.obs,por:S.profId};if(S.nuvem){try{await CADNUVEM.profProgresso(a.id,e)}catch{toast('Não foi possível guardar a avaliação.');return false}const x=S.alunos[a.id];if(x)(x.prog??=[]).push(e);render();setTimeout(()=>toast('Avaliação guardada.'),80);return true}const x=clone(S.alunos[a.id]);(x.prog??=[]).push(e);if(await saveAl(x))toast('Avaliação guardada.')});
 }
 function formAlunoProf(cid,tid){
   const f=S.funcs[S.profId],c=cid?(cid==='centro-cad'?centroDoc():S.clientes[cid]):null,t=c?(c.turmas||[]).find(x=>x.id===tid):null;
   abrir('Adicionar aluno'+(t?' à turma '+esc(t.nome):' ao domicílio'),`<p class="full small mut">Preencha só estes dados. A Administração completa o resto e aprova. O aluno aparece já, a laranja.</p>`+campo('nome','Nome completo',null,'required')+campo('nascimento','Data de nascimento',null,'type="date" required')+campo('morada','Onde vive',null),
   async v=>{
     const ck=chkAluno(v.nome,v.nascimento);if(ck.err){$('#erro').textContent=ck.err;return false}
-    const aprov=(al,lig)=>write('aprovacoes',uid(),{tipo:'aluno',alunoId:al.id,cliId:c?.id||'',turmaId:t?.id||'',ligacao:!!lig,por:f.nome,func:f.id,data:new Date().toISOString(),estado:'Pendente',titulo:`${lig?'Ligar o aluno':'Novo aluno'}: ${al.nome}${t?' · '+t.nome:' · domicílio'}`,campos:['nome','nascimento','morada',t?'turma':'tipo'],antes:{},depois:{nome:al.nome,nascimento:al.nascimento,morada:al.morada,turma:t?`${t.nome} (${c.nome})`:undefined,tipo:t?undefined:'Aula ao domicílio'}});
+    const aprov=(al,lig,novo)=>write('aprovacoes',uid(),{tipo:'aluno',...(novo?{novo}:{}),alunoId:al.id,cliId:c?.id||'',turmaId:t?.id||'',ligacao:!!lig,por:f.nome,func:f.id,data:new Date().toISOString(),estado:'Pendente',titulo:`${lig?'Ligar o aluno':'Novo aluno'}: ${al.nome}${t?' · '+t.nome:' · domicílio'}`,campos:['nome','nascimento','morada',t?'turma':'tipo'],antes:{},depois:{nome:al.nome,nascimento:al.nascimento,morada:al.morada,turma:t?`${t.nome} (${c.nome})`:undefined,tipo:t?undefined:'Aula ao domicílio'}});
     let al=ck.ex;
     if(al){if(!t){$('#erro').textContent=`Este aluno já existe (${TIPOA[al.tipo]}). Peça à Administração para o ligar a si.`;return false}
       if((t.alunos||[]).includes(al.id)){$('#erro').textContent='Este aluno já está nesta turma.';return false}}
+    else if(S.nuvem){const ct=!!c?.centro,id=uid(),novo={tipo:t?(ct?'centro':'colegio'):'domicilio',clienteId:t&&!ct?c.id:'',nome:v.nome.trim(),nascimento:v.nascimento,morada:v.morada,modalidade:t?.modalidade||'',professor:f.id,dias:t?[...(t.dias||[])]:[],hora:t?.hora||'',inicio:hoje(),inicioPratica:hoje(),turmaId:t?.id||'',nivel:'Iniciante',estado:'Activo',prog:[],pecas:{},criadoPor:f.id,base:'mes',valor:0};
+      al={id,...novo};if(!await aprov(al,false,novo))return false;setTimeout(()=>toast('Aluno adicionado. Fica a laranja até a Administração aprovar.'),80);return true}
     else{const ct=!!c?.centro;al={id:uid(),tipo:t?(ct?'centro':'colegio'):'domicilio',clienteId:t&&!ct?c.id:'',nome:v.nome.trim(),nascimento:v.nascimento,morada:v.morada,modalidade:t?.modalidade||'',professor:f.id,dias:t?[...(t.dias||[])]:[],hora:t?.hora||'',inicio:hoje(),inicioPratica:hoje(),turmaId:t?.id||'',nivel:'Iniciante',estado:'Activo',prog:[],pecas:{},pendente:true,criadoPor:f.id,base:'mes',valor:0};if(!await saveAl(al))return false}
-    if(t){const n=clone(c);const i=n.turmas.findIndex(x=>x.id===t.id);(n.turmas[i].alunos??=[]).push(al.id);if(!await saveCli(n))return false}
+    if(t&&!S.nuvem){const n=clone(c);const i=n.turmas.findIndex(x=>x.id===t.id);(n.turmas[i].alunos??=[]).push(al.id);if(!await saveCli(n))return false}
+    if(S.nuvem&&ck.ex){if(!await aprov(al,true))return false;setTimeout(()=>toast('Pedido enviado à Administração.'),80);return true}
     await aprov(al,!!ck.ex);toast('Aluno adicionado. Fica a laranja até a Administração aprovar.');return true});
 }
 
@@ -1830,7 +1869,7 @@ function render(){
 }
 
 /* ---------- formulários ---------- */
-const PERF_N={dir:'Direção',adm:'Administração',rh:'RH',sec:'Secretaria',fin:'Finanças',com:'Gestor Comercial',prof:'Professor',pendente:'Pendente'};
+const PERF_N={adm:'Administração',rh:'RH',sec:'Secretaria',fin:'Finanças',com:'Gestor Comercial',prof:'Professor',pendente:'Pendente'};
 function utilHTML(){
   if(!S.nuvem||S.perfil!=='adm')return '';
   if(!S._utilOk){S._utilOk=1;Promise.all([CADNUVEM.listar(),CADNUVEM.admins()]).then(([l,a])=>{S.util=l;S.admEm=a;render()}).catch(()=>{S._utilOk=0;S.util=[]})}
@@ -1846,22 +1885,24 @@ const recarregaUtil=()=>{S._utilOk=0;render()};
 const gerarSenha=()=>{const c='abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789';const r=crypto.getRandomValues(new Uint8Array(14));return [...r].map(x=>c[x%c.length]).join('')};
 const campoSenha=()=>`<label class="full">Palavra-passe (mínimo 10 caracteres)<input name="password" value="${gerarSenha()}" minlength="10" autocomplete="off"></label><p class="small mut full">Anote-a e envie-a à pessoa. Depois de gravar já não é possível vê-la, só mudar para outra.</p>`;
 const optPerf=()=>Object.fromEntries(Object.entries(PERF_N).filter(([k])=>k!=='pendente'));
+const fichas=()=>Object.fromEntries([['','— escolher —'],...lista().map(f=>[f.id,f.nome])]);
 function uAprova(id){const u=(S.util||[]).find(x=>x.id===id);if(!u||!u.pedido)return;
+  if(u.pedido==='prof'||u.pedido==='com')return abrir('Aprovar · '+esc(u.email),`<p class="full small mut">${PERF_N[u.pedido]}: indique qual é a ficha desta pessoa em RH. Só vê os seus próprios dados.</p>`+sel('fid','Ficha do funcionário','',fichas()),async v=>{if(!v.fid){$('#erro').textContent='Escolha a ficha.';return false}try{await CADNUVEM.atualizar(id,{perfil:u.pedido,ativo:true,funcionario_id:v.fid});recarregaUtil()}catch{$('#erro').textContent='Não foi possível aprovar.';return false}},'Aprovar');
   CADNUVEM.atualizar(id,{perfil:u.pedido,ativo:true}).then(()=>{recarregaUtil();toast('Acesso aprovado: '+PERF_N[u.pedido]+'.')}).catch(()=>toast('Não foi possível aprovar.'))}
 function uRecusa(id){const u=(S.util||[]).find(x=>x.id===id);
   abrir('Recusar pedido',`<p class="full">Recusar o pedido de <b>${esc(u?.email||'')}</b>? A conta é apagada e a pessoa não consegue entrar.</p>`,async()=>{try{await CADNUVEM.fn({acao:'apagar',id});recarregaUtil();toast('Pedido recusado.')}catch(e){$('#erro').textContent=e.message;return false}},'Sim, recusar')}
 function aNovo(){abrir('Novo administrador',campo('email','E-mail','','type="email" required'),async v=>{try{await CADNUVEM.addAdmin(v.email);recarregaUtil()}catch{$('#erro').textContent='Não foi possível adicionar.';return false}},'Adicionar')}
 function aDel(e){if(e===S.nuvem.email)return toast('Não pode remover o seu próprio e-mail.');CADNUVEM.delAdmin(e).then(recarregaUtil).catch(()=>toast('Não foi possível remover.'))}
 function uNovo(){
-  abrir('Nova conta',campo('email','E-mail','','type="email" required')+campo('nome','Nome','')+sel('perfil','Perfil','rh',optPerf())+campoSenha(),async v=>{
-    try{await CADNUVEM.fn({acao:'criar',email:v.email,nome:v.nome,perfil:v.perfil,password:v.password});recarregaUtil();toast('Conta criada. Envie o e-mail e a palavra-passe à pessoa.')}
+  abrir('Nova conta',campo('email','E-mail','','type="email" required')+campo('nome','Nome','')+sel('perfil','Perfil','rh',optPerf())+sel('fid','Ficha (só para Professor e Gestor Comercial)','',fichas())+campoSenha(),async v=>{
+    try{await CADNUVEM.fn({acao:'criar',email:v.email,nome:v.nome,perfil:v.perfil,password:v.password,funcionario_id:v.fid||null});recarregaUtil();toast('Conta criada. Envie o e-mail e a palavra-passe à pessoa.')}
     catch(e){$('#erro').textContent=e.message;return false}},'Criar conta');
 }
 function uEdit(id){
   const u=(S.util||[]).find(x=>x.id===id);if(!u)return;const eu=id===S.nuvem.id;
-  abrir('Conta · '+esc(u.email),campo('nome','Nome',u.nome||'')+(eu?'':sel('perfil','Perfil',u.perfil,{pendente:'Pendente',...optPerf()})+sel('ativo','Estado',u.ativo?'1':'0',{1:'Ativo',0:'Inativo'}))+
+  abrir('Conta · '+esc(u.email),campo('nome','Nome',u.nome||'')+(eu?'':sel('perfil','Perfil',u.perfil,{pendente:'Pendente',...optPerf()})+sel('ativo','Estado',u.ativo?'1':'0',{1:'Ativo',0:'Inativo'})+(['prof','com'].includes(u.perfil)||u.pedido?sel('fid','Ficha do funcionário (Professor / Gestor Comercial)',u.funcionario_id||'',fichas()):''))+
     `<div class="full row"><button type="button" data-a="uSenha" data-id="${id}">Mudar palavra-passe</button>${eu?'':`<button type="button" class="de" data-a="uDel" data-id="${id}">Apagar conta</button>`}</div>`,
-    async v=>{try{const c={nome:v.nome||null};if(!eu){c.perfil=v.perfil;c.ativo=v.ativo==='1'&&v.perfil!=='pendente'}await CADNUVEM.atualizar(id,c);recarregaUtil()}catch{$('#erro').textContent='Não foi possível guardar.';return false}});
+    async v=>{try{const c={nome:v.nome||null};if(!eu){c.perfil=v.perfil;c.ativo=v.ativo==='1'&&v.perfil!=='pendente';if(v.fid!==undefined)c.funcionario_id=v.fid||null;if(['prof','com'].includes(v.perfil)&&c.ativo&&!c.funcionario_id){$('#erro').textContent='Escolha a ficha do funcionário.';return false}}await CADNUVEM.atualizar(id,c);recarregaUtil()}catch{$('#erro').textContent='Não foi possível guardar.';return false}});
 }
 function uSenha(id){
   abrir('Nova palavra-passe',campoSenha(),async v=>{try{await CADNUVEM.fn({acao:'senha',id,password:v.password});toast('Palavra-passe mudada.')}catch(e){$('#erro').textContent=e.message;return false}},'Mudar');
@@ -2199,7 +2240,7 @@ const semGuardar=()=>aviso('Modo de demonstração: os dados não ficam guardado
   const [d,u,down]=nuvem?[nuvem.db,null,dl]:await Promise.all([use('db'),use('user'),use('downloads')]);if(!nuvem)dl=down;
   if(u&&await u.canEdit()===false){$('#app').textContent='Acesso reservado. Só a direcção autorizada pode ver estes dados.';return}
   db=d;
-  if(nuvem){S.perfil=nuvem.perfil;const [ar,vw]=PERFIS[nuvem.perfil].ent;S.area=ar;S.view=vw;S.tab='perfil';S.travado=nuvem.perfil!=='adm'}
+  if(nuvem){S.perfil=nuvem.perfil;if((nuvem.perfil==='prof'||nuvem.perfil==='com')&&nuvem.funcionario)S.profId=S.id=nuvem.funcionario;const [ar,vw]=PERFIS[nuvem.perfil].ent;S.area=ar;S.view=vw;S.tab='perfil';S.travado=nuvem.perfil!=='adm'}
   if(!db){
     if(!window.claude){local=true;dl=descarregarNavegador;
       try{aplicar(JSON.parse(localStorage.getItem(CHAVE))||{})}catch{}

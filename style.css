@@ -374,6 +374,3 @@ button.de,[data-a=rmFunc]{box-shadow:none}
 .login .seg{align-self:flex-start}
 .pill .x{border:0;background:none;box-shadow:none;padding:0 0 0 4px;min-height:0;color:var(--mut);cursor:pointer}
 
-/* Direção: só consulta (a base de dados também recusa qualquer alteração) */
-body.p-dir .btnfile,body.p-dir #app .del,body.p-dir #app .de,body.p-dir #app [data-a^=nov],body.p-dir #app [data-a^=edit],body.p-dir #app [data-a^=rm],
-body.p-dir #app [data-a=local],body.p-dir #app [data-a=pagar],body.p-dir #app form[data-novo],body.p-dir #app [data-a=importarRH],body.p-dir #app [data-a=uNovo]{display:none!important}
