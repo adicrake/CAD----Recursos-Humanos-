@@ -1842,6 +1842,11 @@ function render(){
   if(S.perfil==='sec'&&S.area==='sec')nv=nv.filter(x=>NAVSECR.includes(x[0]));
   if(S.area==='com'&&S.perfil==='com')nv=[...nv,['perfil','O meu perfil','user']];
   $('#nav').innerHTML=nv.map(([v,n,i])=>`<button data-a="ir" data-v="${v}" aria-current="${viewNav()===v}">${ic(i,18)}<span>${n}</span></button>`).join('');
+  {let bn=$('#bnav');if(!bn){bn=document.createElement('div');bn.id='bnav';bn.setAttribute('role','navigation');bn.setAttribute('aria-label','Atalhos');document.body.appendChild(bn)}
+   const cur=viewNav(),prim=nv.length>5?[...nv.slice(0,4)]:nv.slice(0,5);
+   if(nv.length>5&&!prim.some(x=>x[0]===cur)){const at=nv.find(x=>x[0]===cur);if(at)prim[3]=at}
+   bn.hidden=nv.length<2||document.body.classList.contains('landing');
+   bn.innerHTML=prim.map(([v,n,i])=>`<button data-a="ir" data-v="${v}" aria-current="${cur===v}">${ic(i,22)}<span>${n.replace(/ e /,' · ').split(' · ')[0]}</span></button>`).join('')+(nv.length>5?`<button data-a="menu" aria-label="Mais opções">${ic('lista',22)}<span>Mais</span></button>`:'')}
   $('#quem').innerHTML=pm?`<span class="small mut">${pm.n}${S.perfil==='prof'&&S.funcs[S.profId]?' · '+esc(S.funcs[S.profId].nome):''}</span>${S.travado?'':'<button data-a="trocar">Trocar perfil</button>'}${S.nuvem?'<button data-a="sairNuvem">Sair</button>':''}`:'';
   $('#logo').innerHTML=logoHTML('hlogo');
   document.querySelector('header .marca small').textContent=S.perfil?{ini:'Companhia de Artes e Desportos',rh:'Recursos Humanos',sec:'Secretaria',tes:'Finanças',com:'Gestor Comercial',def:'Definições',apr:'Aprovações',prof:'O meu perfil'}[S.area]:'Companhia de Artes e Desportos';
