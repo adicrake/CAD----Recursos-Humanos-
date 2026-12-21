@@ -100,6 +100,8 @@
   N.refrescar=refrescar;
   const sondar=()=>{setInterval(()=>{if(!document.hidden)refrescar()},60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refrescar()})};
   N.profProgresso=async(alunoId,entrada)=>{const {error}=await sb.rpc('prof_progresso',{aluno_id:alunoId,entrada});if(error)throw error};
+  N.profMensagem=async m=>{const {error}=await sb.rpc('prof_mensagem',{entrada:m});if(error)throw error};
+  N.metaAnual=async(ano,alvo)=>{const {error}=await sb.rpc('definir_meta_anual',{ano,alvo});if(error)throw error;try{await N.refrescar()}catch{}};
   N.listar=async()=>{const {data,error}=await sb.from('perfis').select('id,email,nome,perfil,pedido,funcionario_id,ativo,criado_em').order('criado_em');if(error)throw error;return data||[]};
   N.atualizar=async(id,campos)=>{const {error}=await sb.from('perfis').update(campos).eq('id',id);if(error)throw error};
   N.fn=async corpo=>{  // chama a função de servidor 'utilizadores' (só a Administração é aceite)

@@ -39,9 +39,9 @@ estrela:'<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5
 caixa:'<path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10"/>',
 cal:'<rect x="3" y="4.5" width="18" height="16.5" rx="2.5"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4M7 14h2M11 14h2M15 14h2M7 17.5h2M11 17.5h2"/>'};
 const ic=(n,t=18)=>`<svg class="ic" viewBox="0 0 24 24" width="${t}" height="${t}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n]||''}</svg>`;
-const TABI={alunos:'user',perfil:'user',docs:'file',plano:'check',aval:'melhor',locais:'pin',funcoes:'lista',agenda:'agenda',cal:'cal',assid:'clock',pag:'pag'};
+const TABI={hoje:'agenda',alunos:'user',perfil:'user',docs:'file',plano:'check',aval:'melhor',locais:'pin',funcoes:'lista',agenda:'agenda',cal:'cal',assid:'clock',pag:'pag'};
 const PEND_ICO={Uniforme:'shirt',Passe:'ticket','Cartão':'card',contrato:'file',cv:'file',bi:'card'};
-const S={funcs:{},regs:{},avals:{},fotos:{},equip:['Uniforme','Passe','Cartão'],periodo:'mes',semana:'',moeda:'Kz',divisor:'horario',irtOn:true,irtMin:20000,abertos:{},view:'inicio',id:null,tab:'perfil',mes:hoje().slice(0,7),colegio:false,pend:'',dData:'',cands:{},metas:{},reun:{},clientes:{},alunos:{},pagos:{},materiais:{},tes:{},activs:{},precos:{1:20000,2:30000,3:40000},venc:10,pecas:['Uniforme','T-shirt'],area:'ini',perfil:'',profId:'',aprov:{},_eff:{},_raw:{},metaMes:'',coresMod:{},agModo:'semana',agData:'',agFunc:'',cid:'',aid:'',cTab:'dados',aTab:'perfil',sq:'',sNivel:'',sMod:'',sTipo:'',sMes:hoje().slice(0,7),candFun:'',candMod:'',critCand:['Oratória','Apresentação','Postura','Confiança','Criatividade','Experiência'],candTab:'lista',candDet:'perfil',metaTab:'metas',q:'',ready:false};
+const S={funcs:{},regs:{},avals:{},fotos:{},equip:['Uniforme','Passe','Cartão'],periodo:'mes',semana:'',moeda:'Kz',divisor:'horario',irtOn:true,irtMin:20000,abertos:{},view:'inicio',id:null,tab:'perfil',mes:hoje().slice(0,7),colegio:false,pend:'',dData:'',cands:{},metas:{},objs:{},metaAnual:null,rhWhats:'938121855',snapLucro:null,oSem:'',oDia:'',oCat:'',defTab:'geral',pgTab:'mens',reun:{},clientes:{},alunos:{},pagos:{},materiais:{},tes:{},activs:{},precos:{1:20000,2:30000,3:40000},venc:10,pecas:['Uniforme','T-shirt'],area:'ini',perfil:'',profId:'',aprov:{},_eff:{},_raw:{},metaMes:'',coresMod:{},agModo:'semana',agData:'',agFunc:'',cid:'',aid:'',cTab:'dados',aTab:'perfil',sq:'',sNivel:'',sMod:'',sTipo:'',sMes:hoje().slice(0,7),candFun:'',candMod:'',critCand:['Oratória','Apresentação','Postura','Confiança','Criatividade','Experiência'],candTab:'lista',candDet:'perfil',metaTab:'metas',q:'',ready:false};
 
 /* ---------- cores das modalidades ---------- */
 const PALM=['#6d4bd1','#17a26b','#2563eb','#f08a24','#d9a400','#0e9aa7','#d6336c','#6b7a99'];
@@ -59,7 +59,7 @@ const coresDefHTML=()=>{const m=modalidadesTodas();return `<div class="card stac
 let db=null,dl=null,local=false;
 const arq=()=>local||!!S.nuvem;   // ficheiros (documentos, fotos, PDF): no computador ou na nuvem
 const CHAVE='cad-rh-dados';
-const dadosJSON=()=>JSON.stringify({funcs:rawFuncs(),regs:S.regs,avals:S.avals,fotos:S.fotos,equip:S.equip,moeda:S.moeda,divisor:S.divisor,irtOn:S.irtOn,irtMin:S.irtMin,cands:S.cands,metas:S.metas,reun:S.reun,critCand:S.critCand,clientes:S.clientes,alunos:S.alunos,pagos:S.pagos,materiais:S.materiais,tes:S.tes,inscricao:S.inscricao,ocultar:S.ocultar,activs:S.activs,aprov:S.aprov,precos:S.precos,venc:S.venc,pecas:S.pecas,inscricao:S.inscricao,ocultar:S.ocultar,parc:S.parc,coresMod:S.coresMod});
+const dadosJSON=()=>JSON.stringify({funcs:rawFuncs(),regs:S.regs,avals:S.avals,fotos:S.fotos,equip:S.equip,moeda:S.moeda,divisor:S.divisor,irtOn:S.irtOn,irtMin:S.irtMin,cands:S.cands,metas:S.metas,objs:S.objs,metaAnual:S.metaAnual,rhWhats:S.rhWhats,snapLucro:S.snapLucro,reun:S.reun,critCand:S.critCand,clientes:S.clientes,alunos:S.alunos,pagos:S.pagos,materiais:S.materiais,tes:S.tes,inscricao:S.inscricao,ocultar:S.ocultar,activs:S.activs,aprov:S.aprov,precos:S.precos,venc:S.venc,pecas:S.pecas,inscricao:S.inscricao,ocultar:S.ocultar,parc:S.parc,coresMod:S.coresMod});
 let pasta=null,tPasta=0;
 const FICHEIRO='cad-rh-dados.json',temPasta=()=>typeof window.showDirectoryPicker==='function';
 function guardarLocal(){
@@ -72,10 +72,10 @@ async function escreverPasta(){
   catch(e){pasta=null;aviso('Não foi possível gravar na pasta. Em Definições, volte a escolher a pasta. Os dados continuam guardados no navegador.')}
 }
 function aplicar(d){
-  S.funcs=d.funcs||d.funcionarios||{};S.regs=d.regs||d.registos||{};S.avals=d.avals||d.avaliacoes||{};S.fotos=d.fotos||{};S.cands=d.cands||d.candidatos||{};S.metas=d.metas||{};S.reun=d.reun||d.reunioes||{};S.clientes=d.clientes||{};S.alunos=d.alunos||{};S.pagos=d.pagos||{};S.materiais=d.materiais||{};S.tes=d.tes||{};S.activs=d.activs||d.actividades||{};S.aprov=d.aprov||{};
+  S.funcs=d.funcs||d.funcionarios||{};S.regs=d.regs||d.registos||{};S.avals=d.avals||d.avaliacoes||{};S.fotos=d.fotos||{};S.cands=d.cands||d.candidatos||{};S.metas=d.metas||{};S.objs=d.objs||d.objectivos||{};S.reun=d.reun||d.reunioes||{};S.clientes=d.clientes||{};S.alunos=d.alunos||{};S.pagos=d.pagos||{};S.materiais=d.materiais||{};S.tes=d.tes||{};S.activs=d.activs||d.actividades||{};S.aprov=d.aprov||{};
   if(d.equip||d.equipamentos)S.equip=d.equip||d.equipamentos;
   if(!S.equip.includes('Cartão'))S.equip.push('Cartão');
-  for(const k of ['moeda','divisor','irtOn','irtMin','critCand','precos','venc','pecas','parc','inscricao','ocultar','coresMod'])if(d[k]!==undefined)S[k]=d[k];
+  for(const k of ['moeda','divisor','irtOn','irtMin','critCand','precos','venc','pecas','parc','inscricao','ocultar','coresMod','metaAnual','rhWhats','snapLucro'])if(d[k]!==undefined)S[k]=d[k];
 }
 const idb=()=>new Promise((ok,no)=>{const r=indexedDB.open('cad-rh-pasta',2);r.onupgradeneeded=()=>{const d=r.result;if(!d.objectStoreNames.contains('h'))d.createObjectStore('h');if(!d.objectStoreNames.contains('b'))d.createObjectStore('b')};r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
 async function idbGet(){try{const d=await idb();return await new Promise(ok=>{const q=d.transaction('h').objectStore('h').get('pasta');q.onsuccess=()=>ok(q.result);q.onerror=()=>ok(null)})}catch{return null}}
@@ -280,8 +280,8 @@ function stats(rs){
   return {total:rs.length,faltas,just:c('justificada'),atrasos,pct:rs.length?Math.round((rs.length-faltas)/rs.length*100)+'%':'—'};
 }
 function toast(m){const er=$('#dlg').open&&$('#erro');if(er){er.textContent=m;er.scrollIntoView({block:'nearest'});return}const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>t.hidden=true,4000)}
-const KEY={funcionarios:'funcs',registos:'regs',avaliacoes:'avals',fotos:'fotos',candidatos:'cands',metas:'metas',reunioes:'reun',clientes:'clientes',alunos:'alunos',pagos:'pagos',materiais:'materiais',tesouraria:'tes',actividades:'activs',aprovacoes:'aprov'};
-const ROTCOL={registos:'Presenças',avaliacoes:'Avaliação',fotos:'Foto',metas:'Objectivo',clientes:'Colégio',alunos:'Aluno',actividades:'Actividade'};
+const KEY={funcionarios:'funcs',registos:'regs',avaliacoes:'avals',fotos:'fotos',candidatos:'cands',metas:'metas',objectivos:'objs',reunioes:'reun',clientes:'clientes',alunos:'alunos',pagos:'pagos',materiais:'materiais',tesouraria:'tes',actividades:'activs',aprovacoes:'aprov'};
+const ROTCOL={registos:'Presenças',avaliacoes:'Avaliação',fotos:'Foto',metas:'Objectivo',objectivos:'Objectivo',clientes:'Colégio',alunos:'Aluno',actividades:'Actividade'};
 async function write(col,id,data){
   if(S.nuvem&&souPessoa()&&col!=='aprovacoes')return pedirDoc(col,id,data);
   const store=S[KEY[col]];
@@ -366,14 +366,14 @@ const semanasDe=fid=>Object.values(S.avals).filter(a=>a.func===fid).flatMap(a=>O
 const mesesDe=fid=>Object.values(S.avals).filter(a=>a.func===fid).flatMap(a=>Object.entries(a.meses||{}));
 const assiduidade=rs=>Math.max(0,20-rs.reduce((t,r)=>t+(r.estado==='falta'?4:r.estado==='justificada'||r.estado==='atraso'?1:0),0));
 function notas(f,periodo){
-  const sem=semanasDe(f.id).filter(([k])=>somaDias(k,3).startsWith(periodo)),objs=sem.flatMap(([,w])=>Object.values(w.objectivos||{})).filter(o=>o.estado);
+  const sem=semanasDe(f.id).filter(([k])=>somaDias(k,3).startsWith(periodo)),objs=[...sem.flatMap(([,w])=>Object.values(w.objectivos||{})).filter(o=>o.estado),...Object.values(S.objs).filter(o=>o.func===f.id&&!o.pend&&o.estado&&o.data.startsWith(periodo))];
   const semanal=media(sem.filter(([,w])=>w.nota!=null).map(([,w])=>w.nota));
   const objectivos=objs.length?objs.filter(o=>o.estado==='sim').length/objs.length*20:null;
   const individual=media(mesesDe(f.id).filter(([k])=>k.startsWith(periodo)).flatMap(([,m])=>Object.values(m.criterios||{})));
   const rs=regsDe(f.id).filter(r=>r.data.startsWith(periodo));
   const assid=assiduidade(rs);
-  const avaliado=semanal!=null||individual!=null||objectivos!=null;
-  const partes=[[semanal,30],[objectivos,25],[individual,25],[assid,20]].filter(p=>p[0]!=null);
+  const avaliado=objectivos!=null||rs.length>0;
+  const partes=[[objectivos,60],[assid,40]].filter(p=>p[0]!=null);
   const geral=avaliado?partes.reduce((t,[v,p])=>t+v*p,0)/partes.reduce((t,[,p])=>t+p,0):null;
   return {semanal,objectivos,individual,assid,geral,feitos:objs.filter(o=>o.estado==='sim').length,total:objs.length,faltas:rs.filter(r=>r.estado==='falta'||r.estado==='justificada').length};
 }
@@ -594,7 +594,8 @@ function vPainel(){
   <div class="stats">${[['Funcionários activos',fs.filter(f=>f.estado!=='Inactivo').length,'lista'],['Faltas este mês',faltas,'alert'],['Líquido a pagar até agora',oculto(money(liq)),'pag'],['Estimativa no fim do mês',oculto(money(liqF)),'pag'],['Marcados como pagos',pagos+' de '+fs.length,'check']].map(([a,b,i])=>`<div class="card stat"><span class="sl">${ic(i,18)} ${a}</span><b>${b}</b></div>`).join('')}</div>
   ${semSal.length?`<div class="note"><b>Sem salário definido:</b> ${semSal.map(f=>`<button class="lk" data-a="abrir" data-id="${esc(f.id)}">${esc(f.nome)}</button>`).join(' ')}</div>`:''}
   <section class="stack"><div><h3>${ic('alert',20)} Pendências</h3><span class="small mut">Carregue num quadrado para ver quem não tem.</span></div>${pendenciasHTML()}</section>
-  ${objectivosPainel()}
+  ${msgsPainel()}${objectivosPainel()}
+  <div class="row"><button data-a="ir" data-v="reunioes">Reuniões</button><button data-a="ir" data-v="melhor">Melhor funcionário</button></div>
   ${niver.length?`<div class="card"><h3>🎂 Aniversários este mês</h3>${niver.map(f=>`<p>${esc(f.nome)} · dia ${esc(f.perfil.nascimento.slice(8))}</p>`).join('')}</div>`:''}
   ${fim.length?`<div class="note"><b>Contratos a terminar (60 dias) ou terminados:</b> ${fim.map(f=>`${esc(f.nome)} (${dataPT(f.perfil.fimContrato)})`).join(', ')}</div>`:''}
   ${aulasDiaHTML()}`;
@@ -775,11 +776,11 @@ function planoMensal(f,mes=S.mes){
 }
 function vPerfil(){
   const f=S.funcs[S.id];if(!f){S.view='lista';return ''}
-  const tabs={perfil:'Perfil',docs:'Documentos e galeria',plano:'Plano semanal',aval:'Avaliação',locais:'Locais de Trabalho',funcoes:'Funções e modalidades',agenda:'Agenda',cal:'Calendário de presenças',assid:'Assiduidade',pag:'Remuneração'};
-  if(!arq())delete tabs.docs;
+  const tabs={hoje:'O meu dia',perfil:'Perfil',docs:'Documentos e galeria',plano:'Plano semanal',aval:'Avaliação',locais:'Locais de Trabalho',funcoes:'Funções e modalidades',agenda:'Agenda',cal:'Calendário de presenças',assid:'Assiduidade',pag:'Remuneração'};
+  if(!arq())delete tabs.docs;if(!souPessoa())delete tabs.hoje;
   if(S.perfil==='prof')Object.assign(tabs,{alunos:'Os meus alunos'});
-  if(souPessoa()){const ok=S.perfil==='prof'?['perfil','alunos','locais','agenda','aval','cal','pag']:['perfil','locais','aval','cal','pag'];const t2={};ok.forEach(k=>{if(tabs[k])t2[k]=tabs[k]});for(const k of Object.keys(tabs))delete tabs[k];Object.assign(tabs,t2);if(!tabs[S.tab])S.tab='perfil'}
-  const corpo={alunos:()=>tMeusAlunos(f),perfil:()=>tPerfil(f),docs:()=>tDocs(f),plano:()=>tPlano(f),aval:()=>tAval(f),locais:()=>tLocais(f),funcoes:()=>`<div class="grid">${chips(f,'funcoes','Funções','Ex.: Professor de Ballet')}${chips(f,'modalidades','Modalidades','Ex.: Hip Hop')}</div>`,agenda:()=>vAgenda([f],false),cal:()=>tCal(f),assid:()=>tAssid(f),pag:()=>tabelaPag([f])}[S.tab]();
+  if(souPessoa()){const ok=S.perfil==='prof'?['hoje','perfil','alunos','locais','agenda','aval','cal','pag']:['perfil','locais','aval','cal','pag'];const t2={};ok.forEach(k=>{if(tabs[k])t2[k]=tabs[k]});for(const k of Object.keys(tabs))delete tabs[k];Object.assign(tabs,t2);if(!tabs[S.tab])S.tab='perfil'}
+  const corpo={hoje:()=>tHoje(f),alunos:()=>tMeusAlunos(f),perfil:()=>tPerfil(f),docs:()=>tDocs(f),plano:()=>tPlano(f),aval:()=>tAval(f),locais:()=>tLocais(f),funcoes:()=>`<div class="grid">${chips(f,'funcoes','Funções','Ex.: Professor de Ballet')}${chips(f,'modalidades','Modalidades','Ex.: Hip Hop')}</div>`,agenda:()=>vAgenda([f],false),cal:()=>tCal(f),assid:()=>tAssid(f),pag:()=>tabelaPag([f])}[S.tab]();
   return `<div><button data-a="ir" data-v="lista">← Funcionários</button></div>
   <div class="hero"><div class="quem">${avatar(f,true)}<div><h2>${esc(f.nome)}</h2><div class="mut">${(f.funcoes||[]).map(esc).join(' · ')}</div><div class="mut small">${[f.telefone,f.email].filter(Boolean).map(esc).join(' · ')}</div><label class="btnfile" style="margin:6px 8px 0 0">${S.fotos[f.id]?'Mudar foto':'Adicionar foto'}<input type="file" accept="image/*" id="foto"></label>${S.fotos[f.id]?'<button class="del" data-a="rmFoto">Remover foto</button>':''}</div></div><div class="row"><button class="pri" data-a="registo">Registar falta</button><button data-a="msgFunc">${ic('whats',16)} Mensagem</button><button data-a="editFunc">Editar dados</button><button class="del" data-a="rmFunc">Eliminar</button></div></div>
   ${souPessoa()?pedidosHTML(f):''}<div class="row">${Object.entries(tabs).map(([k,v])=>`<button class="${S.tab===k?'pri':''}" data-a="tab" data-v="${k}">${ic(TABI[k],16)} ${v}</button>`).join('')}</div>${corpo}`;
@@ -947,14 +948,6 @@ function miniMeta(m){
   <div class="barra"><span style="width:${p}%"></span></div><div class="row between"><span class="small mut">${p}% concluído${m.fim?' · até '+dataPT(m.fim):''}</span>${m.estado!=='Concluída'&&nomes.length?`<button data-a="lembrarMeta" data-id="${esc(m.id)}">${ic('whats',15)} Lembrar</button>`:''}</div></div>`;
 }
 const expirarHTML=exp=>exp.length?`<div class="grid">${exp.map(miniMeta).join('')}</div>`:'<p class="ok">Nenhuma meta a expirar.</p>';
-function objectivosPainel(){
-  const ab=Object.values(S.metas).filter(m=>m.estado==='Em curso'||m.estado==='Em risco'),exp=metasExpirar();
-  const todas=[...new Map([...ab,...exp].map(m=>[m.id,m])).values()].sort((a,b)=>String(a.fim||'9').localeCompare(String(b.fim||'9')));
-  if(!todas.length)return '';
-  return `<section class="stack"><div class="row between"><h3>${ic('meta',20)} Objectivos em curso</h3><button data-a="ir" data-v="metas">Ver metas e projectos</button></div>
-  ${exp.length?`<div class="note"><b>${ic('alert',16)} A expirar ou já expiradas (${exp.length}):</b> ${exp.map(m=>`${esc(m.titulo)} (${prazoTxt(m)})`).join(' · ')}</div>`:''}
-  <div class="grid">${todas.map(miniMeta).join('')}</div></section>`;
-}
 function lembrarF(m,f){
   const n=String(f.nome).split(' ')[0];
   whats(f.nome,f.telefone,{lembrete:`Olá ${n}, lembrete: o objectivo “${m.titulo}” ${prazoTxt(m)}${m.fim?' ('+dataPT(m.fim)+')':''}. Progresso actual: ${prog(m)}%. Como está a correr? — CAD`,livre:`Olá ${n}, `},'lembrete');
@@ -1001,14 +994,16 @@ function vReuniao(){
   ${arq()?cartaoDoc(r,'ata','Acta em PDF (ou foto)'):'<p class="small mut">Para anexar a acta em PDF, use a versão do computador. Aqui pode escrever a acta no campo acima.</p>'}`;
 }
 /* =====================  SECRETARIA  ===================== */
-const SECV=['cObj','cFunil','tResumo','tEntradas','tSaidas','sDef','sPainel','sColegios','sCliente','sDom','sCentro','sAluno','sPag','sMat','sCal'];
-const NAVRH=[['painel','Painel','painel'],['lista','Funcionários','lista'],['agenda','Agenda geral','agenda'],['pag','Pagamentos','pag'],['cand','Candidaturas','cand'],['metas','Metas e projectos','meta'],['reunioes','Reuniões','reun'],['melhor','Melhor funcionário','melhor']];
-const NAVCOM=[['sColegios','Colégios e parcerias','escola'],['cFunil','Funil de parcerias','lista'],['cObj','Objectivos e calendário','agenda']];
-const NAVTES=[['tResumo','Resumo','painel'],['tEntradas','Entradas','pag'],['tSaidas','Saídas','caixa']];
-const NAVSEC=[['sPainel','Resumo','painel'],['sColegios','Colégios','escola'],['sDom','Ao domicílio','casa'],['sCentro','CAD Centro','estrela'],['sPag','Pagamentos','pag'],['sMat','Materiais','caixa'],['sCal','Calendário do Centro','cal']];
+const SECV=['dMod','dCal','dGraf','oCal','cPainel','cObj','cFunil','tResumo','tEntradas','tSaidas','sDef','sPainel','sColegios','sCliente','sDom','sCentro','sAluno','sPag','sMat','sCal'];
+const NAVRH=[['painel','Painel','painel'],['lista','Funcionários','lista'],['agenda','Agenda','agenda'],['pag','Salários','pag'],['cand','Candidaturas','cand'],['metas','Objectivos','meta']];
+const NAVCOM=[['cPainel','Painel','painel'],['sColegios','Colégios e parcerias','escola'],['cFunil','Funil de parcerias','lista'],['oCal','Objectivos','meta']];
+const NAVTES=[['tResumo','Resumo','painel'],['tEntradas','Entradas','pag'],['tSaidas','Saídas','caixa'],['oCal','Objectivos','meta']];
+const NAVGER=[['dMod','Modalidades','lista'],['sPag','Pagamentos','pag'],['dCal','Calendário','cal'],['oCal','Objectivos','meta']];
+const NAVSEC=[['sCentro','Alunos e turmas','estrela'],['sCal','Calendário','cal'],['sMat','Materiais','caixa'],['sPag','Pagamentos','pag'],['oCal','Objectivos','meta']];
 function viewNav(){
   const v=S.view;
-  if(v==='perfil')return S.perfil==='com'?'perfil':'lista';if(v==='candidato')return 'cand';if(v==='reuniao')return 'reunioes';
+  if(v==='perfil')return S.perfil==='com'?'perfil':'lista';if(v==='candidato')return 'cand';if(v==='reuniao'||v==='reunioes'||v==='melhor')return 'painel';
+  if(S.area==='ger'&&['sDom','sCentro','sColegios','sCliente','sAluno'].includes(v))return 'dMod';
   if(v==='sCliente')return 'sColegios';
   if(v==='sAluno'){const a=S.alunos[S.aid];return a?.tipo==='domicilio'?'sDom':a?.tipo==='centro'?'sCentro':'sColegios'}
   return v;
@@ -1025,7 +1020,7 @@ const centroDoc=()=>S.clientes['centro-cad']||{id:'centro-cad',centro:true,nome:
 const cliDe=b=>b&&b.dataset&&b.dataset.c==='centro'?centroDoc():S.clientes[S.cid];
 const listaAl=(f=()=>true)=>Object.values(S.alunos).filter(f).sort(porNome);
 const alunosDoCli=id=>listaAl(a=>a.clienteId===id);
-const vezes=a=>(a.dias||[]).length;
+const vezes=a=>+a.vezesSem||(a.dias||[]).length;
 const valorAluno=(a,mes)=>a.tipo==='centro'?(+a.valorManual||(vezes(a)?+S.precos[Math.min(3,vezes(a))]||0:0)):(a.tipo==='domicilio'&&a.base==='aula'&&mes?cent((+a.valor||0)*aulasAluno(a,mes).filter(x=>x.estado!=='cancelada').length):(+a.valor||0));
 function aulasAluno(a,mes){
   const [y,m]=mes.split('-').map(Number),n=new Date(y,m,0).getDate(),cal=a.cal||{},out=[];
@@ -1111,7 +1106,10 @@ const contaPeca=p=>{const a=listaAl(x=>x.estado!=='Inactivo');return {n:a.filter
 const stat=(a,b,i)=>`<div class="card stat"><span class="sl">${ic(i,18)} ${a}</span><b>${b}</b></div>`;
 const mesNav=(id='sMesIn')=>`<div class="row"><button data-a="sMesN" data-n="-1" aria-label="Mês anterior">${ic('esq',16)}</button><input type="month" id="${id}" value="${S.sMes}" style="width:auto"><button data-a="sMesN" data-n="1" aria-label="Mês seguinte">${ic('dir',16)}</button><button data-a="sMesHoje">Mês actual</button></div>`;
 function secDefHTML(){
-  return marcaDefHTML()+coresDefHTML()+`<div class="card stack"><h3>${ic('escola',20)} Secretaria</h3><p class="small mut">Preços do CAD Centro por número de aulas por semana e dia de vencimento das mensalidades.</p>
+  return marcaDefHTML()+coresDefHTML()+centroDefHTML();
+}
+function centroDefHTML(){
+  return `<div class="card stack"><h3>${ic('escola',20)} Secretaria</h3><p class="small mut">Preços do CAD Centro por número de aulas por semana e dia de vencimento das mensalidades.</p>
   <div class="form">${[1,2,3].map(n=>`<label>${n} dia(s) por semana (${esc(S.moeda)})<input type="number" min="0" id="preco${n}" value="${+S.precos[n]||0}"></label>`).join('')}<label>Dia de vencimento (1 a 28)<input type="number" min="1" max="28" id="venc" value="${+S.venc||10}"></label><label>Valores na Secretaria e Tesouraria<select id="ocultar"><option value="0" ${S.ocultar?'':'selected'}>Sempre visíveis</option><option value="1" ${S.ocultar?'selected':''}>Ocultos (mostrar com o olho)</option></select></label><label>Inscrição no Centro (${esc(S.moeda)})<input type="number" min="0" id="inscricao" value="${inscPreco()}"></label></div></div>
   <div class="card stack"><h3>${ic('estrela',20)} Parceiro do CAD Centro</h3><p class="small mut">Parte do lucro do Centro que é entregue ao parceiro. Entra nos custos e baixa o lucro do mês.</p>
   <div class="form"><label>Nome<input id="parcNome" value="${esc(parc().nome)}"></label><label>Percentagem (%)<input type="number" min="0" max="100" step="any" id="parcPct" value="${+parc().pct}"></label><label>Calcular sobre<select id="parcBase"><option value="liquido" ${parc().base==='liquido'?'selected':''}>Lucro líquido (depois dos salários do Centro)</option><option value="bruto" ${parc().base==='bruto'?'selected':''}>Valor bruto recebido no Centro</option></select></label><label>Pagar ao parceiro<select id="parcOn"><option value="1" ${parc().on?'selected':''}>Sim</option><option value="0" ${parc().on?'':'selected'}>Não</option></select></label></div></div>`;
@@ -1170,14 +1168,11 @@ function painelHoje(r,mes){
 }
 function vSPainel(){
   const mes=hoje().slice(0,7),r=resumoMes(mes),cs=listaCli().filter(c=>c.estado!=='Inactivo'),al=listaAl(a=>a.estado!=='Inactivo'),n=t=>al.filter(a=>a.tipo===t).length;
-  const atr=r.L.filter(x=>!pagoDe(mes,x.id)&&estadoPag(mes,x.e)==='atraso');
-  const act=Object.values(S.activs).filter(a=>a.data>=hoje()).sort((a,b)=>(a.data+(a.inicio||'')).localeCompare(b.data+(b.inicio||''))).slice(0,5);
-  return `${painelHoje(r,mes)}<div class="row between"><h2>${ic('painel',28)} Resumo da Secretaria</h2><button data-a="importRH">${ic('down',16)} Importar do RH</button></div>
-  <div class="stats">${stat('Colégios',cs.length,'escola')}${stat('Alunos nos colégios',n('colegio'),'lista')}${stat('Ao domicílio',n('domicilio'),'casa')}${stat('CAD Centro',n('centro'),'estrela')}</div>
-  <div class="stats">${stat('Recebido este mês',money(r.rec),'pag')}${stat('Em atraso',`${r.nAtr} · ${money(r.atr)}`,'alert')}${stat('Lucro do mês',money(r.lucro),'check')}${stat(esc(parc().nome)+' · '+nf(+parc().pct||0)+'%',money(r.parc),'estrela')}</div>
-  ${graficosHTML()}
-  <section class="stack"><h3>${ic('cal',20)} Próximas actividades do Centro</h3>${act.length?act.map(a=>`<div class="obj"><div><b>${esc(a.titulo)}</b><div class="small mut">${dataPT(a.data)}${a.inicio?' · '+esc(a.inicio):''}${a.tipo?' · '+esc(a.tipo):''}</div></div></div>`).join(''):'<p class="mut">Nada marcado. Use “Calendário do Centro”.</p>'}</section>
-  <section class="stack"><h3>${ic('shirt',20)} Roupas da CAD</h3><div class="stats">${S.pecas.map(p=>{const c=contaPeca(p);return stat(esc(p),`${c.n} de ${c.t}`,'shirt')}).join('')}</div></section>`;
+  const L=r.L.filter(x=>x.tipo!=='centro'),prev=cent(L.reduce((t,x)=>t+x.valor,0)),rec=cent(r.G.colegio.rec+r.G.domicilio.rec),atr=L.filter(x=>!pagoDe(mes,x.id)&&estadoPag(mes,x.e)==='atraso').sort((a,b)=>b.valor-a.valor);
+  return `<div class="row between"><h2>${ic('painel',28)} Resumo geral</h2><button data-a="importRH">${ic('down',16)} Importar do RH</button></div>
+  <div class="stats">${stat('Colégios',cs.length,'escola')}${stat('Alunos nos colégios',n('colegio'),'lista')}${stat('Ao domicílio',n('domicilio'),'casa')}</div>
+  <div class="stats">${stat('Previsto este mês',oculto(money(prev)),'agenda')}${stat('Recebido',oculto(money(rec)),'check')}${stat('Em falta',oculto(money(cent(prev-rec))),'alert')}</div>
+  <section class="card stack"><h3>${ic('alert',20)} Quem deve este mês</h3>${atr.length?atr.slice(0,8).map(x=>`<div class="obj"><div><button class="lk" data-a="${x.tipo==='colegio'?'abrirCli':'abrirAluno'}" data-id="${esc(x.id)}">${esc(x.nome)}</button><div class="small mut">${esc(TIPOA[x.tipo])} · vence dia ${vencDia(x.e)}</div></div><span class="val">${oculto(money(x.valor))}</span></div>`).join('')+(atr.length>8?`<p class="small mut">e mais ${atr.length-8}…</p>`:''):'<p class="mut">Ninguém em atraso.</p>'}<div><button data-a="ir" data-v="sPag">Ver pagamentos</button></div></section>`;
 }
 
 
@@ -1198,14 +1193,14 @@ function chkAluno(nome,nasc,ign){
 }
 /* =====================  PERFIS (demonstração, sem segurança real)  ===================== */
 const PERFIS={
-  adm:{n:'Administração',d:'Acesso a tudo. Edita dados e aprova as edições dos outros.',i:'melhor',areas:['ini','rh','sec','tes','com','def','apr'],ent:['ini','inicio'],cor:'#6d4bd1'},
+  adm:{n:'Administração',d:'Acesso a tudo. Edita dados e aprova as edições dos outros.',i:'melhor',areas:['ini','ger','sec','rh','tes','com','def','apr'],ent:['ini','inicio'],cor:'#6d4bd1'},
   rh:{n:'RH',d:'Funcionários, agenda, salários, candidaturas, objectivos e reuniões.',i:'lista',areas:['rh'],ent:['rh','painel'],cor:'#2563eb'},
-  com:{n:'Gestor Comercial',d:'Colégios, funil, facturas, o seu calendário de objectivos e o seu perfil.',i:'escola',areas:['com'],ent:['com','sColegios'],cor:'#f08a24'},
-  sec:{n:'Secretaria',d:'Inscrições, cadastro de alunos e venda de materiais.',i:'casa',areas:['sec'],ent:['sec','sDom'],cor:'#17a26b'},
+  com:{n:'Gestor Comercial',d:'Colégios, funil, facturas, o seu calendário de objectivos e o seu perfil.',i:'escola',areas:['com'],ent:['com','cPainel'],cor:'#f08a24'},
+  sec:{n:'Secretaria',d:'O Centro CAD: alunos, turmas, calendário, materiais e pagamentos.',i:'casa',areas:['sec'],ent:['sec','sCentro'],cor:'#17a26b'},
   fin:{n:'Finanças',d:'Acompanha as entradas e as saídas.',i:'pag',areas:['tes'],ent:['tes','tResumo'],cor:'#d9a400'},
   prof:{n:'Professor',d:'O seu perfil, os seus alunos e o seu calendário. As edições esperam aprovação.',i:'user',areas:['prof'],ent:['prof','perfil'],cor:'#0e9aa7'}
 };
-const AREAN={ini:'Início',rh:'RH',sec:'Secretaria',tes:'Finanças',com:'Gestor Comercial',def:'Definições',apr:'Aprovações',prof:'O meu perfil'};
+const AREAN={ini:'Início',ger:'Direção',rh:'RH',sec:'Secretaria',tes:'Finanças',com:'Gestor Comercial',def:'Definições',apr:'Aprovações',prof:'O meu perfil'};
 const NAVSECR=['sDom','sCentro','sMat','sCal'];
 const pendentes=()=>Object.values(S.aprov).filter(a=>a.estado==='Pendente');
 function vEntrada(){
@@ -1215,7 +1210,7 @@ function vEntrada(){
   <p class="small mut ent-nota">Versão de teste: a separação por perfis é só visual e não protege os dados.</p></div>`;
 }
 function entrarPerfil(k,fid){
-  S.perfil=k;const [ar,vw]=PERFIS[k].ent;S.area=ar;S.view=vw;S.colegio=false;S.tab='perfil';
+  S.perfil=k;const [ar,vw]=PERFIS[k].ent;S.area=ar;S.view=vw;S.colegio=false;S.tab=k==='prof'?'hoje':'perfil';
   if(k==='prof'||k==='com'){S.profId=fid;S.id=fid}
   document.body.classList.remove('menu');render();scrollTo(0,0);
 }
@@ -1259,22 +1254,93 @@ async function decidirApr(id,ok){
   await write('aprovacoes',id,d);toast(ok?'Aprovado.':'Recusado.');
 }
 /* =====================  INÍCIO  ===================== */
+
+/* =====================  DIREÇÃO: calendário único e gráficos  ===================== */
+const CATS={dom:['Ao domicílio','#3b82f6'],cen:['Centro','#16a34a'],col:['Colégios','#db2777'],act:['Actividades','#f59e0b'],ger:['Gerais','#8b5cf6'],obj:['Objectivos','#0891b2']};
+function eventosDia(d){
+  const dia=diaSemana(d),out=[];
+  listaAl(a=>a.tipo==='domicilio'&&a.estado!=='Inactivo'&&(a.dias||[]).includes(dia)&&(!a.inicio||a.inicio<=d)).forEach(a=>out.push({c:'dom',ini:a.hora||'',tit:a.nome,sub:[S.funcs[a.professor]?.nome,a.modalidade].filter(Boolean).join(' · '),a:'abrirAluno',id:a.id,q:S.funcs[a.professor]}));
+  (centroDoc().turmas||[]).filter(t=>(t.dias||[]).includes(dia)).forEach(t=>out.push({c:'cen',ini:t.hora||'',fim:t.fim||'',tit:t.nome,sub:[S.funcs[t.prof]?.nome,t.modalidade].filter(Boolean).join(' · '),q:S.funcs[t.prof]}));
+  listaCli().filter(c=>c.estado!=='Inactivo').forEach(c=>(c.turmas||[]).filter(t=>(t.dias||[]).includes(dia)).forEach(t=>out.push({c:'col',ini:t.hora||'',fim:t.fim||'',tit:c.nome,sub:[t.nome,S.funcs[t.prof]?.nome].filter(Boolean).join(' · '),a:'abrirCli',id:c.id,q:c})));
+  Object.values(S.activs).filter(a=>a.data===d).forEach(a=>out.push({c:'act',ini:a.inicio||'',fim:a.fim||'',tit:a.titulo||'Actividade',sub:a.tipo||'',a:'editAct',id:a.id}));
+  lista().forEach(f=>(f.agenda||[]).filter(e=>e.data===d).forEach(e=>out.push({c:'ger',ini:e.inicio||'',fim:e.fim||'',tit:e.titulo,sub:[e.tipo,f.nome].filter(Boolean).join(' · '),q:f})));
+  Object.values(S.metas).forEach(m=>{(m.tarefas||[]).filter(t=>t.data===d&&!t.act).forEach(t=>out.push({c:'obj',ini:t.inicio||'',tit:t.texto,sub:m.titulo}));if(m.fim===d&&m.estado!=='Concluída')out.push({c:'obj',ini:'',tit:'Termina: '+m.titulo,sub:m.estado||''})});
+  Object.values(S.objs).filter(o=>o.data===d&&!o.pend).forEach(o=>out.push({c:'obj',ini:o.hora||'',tit:o.texto,sub:[OCAT[o.cat]?.[0],S.funcs[o.func]?.nome].filter(Boolean).join(' · '),q:S.funcs[o.func]}));
+  return out.sort((a,b)=>(a.ini||'00').localeCompare(b.ini||'00')||a.tit.localeCompare(b.tit));
+}
+function vDCal(permit){
+  const hj=hoje(),vis=S.dcV||'sem',d=S.dcD||hj,off=S.dcOff||{},CT=Object.entries(CATS).filter(([k])=>!permit||permit.includes(k));
+  let ini,fim,rot;
+  if(vis==='dia'){ini=fim=d;rot=`${diaSemana(d)}, ${dataPT(d)}`}
+  else if(vis==='sem'){ini=iniSemana(d);fim=somaDias(ini,6);rot=`${dataPT(ini)} – ${dataPT(fim)}`}
+  else{const [a,m]=d.split('-').map(Number);ini=`${d.slice(0,7)}-01`;fim=`${d.slice(0,7)}-${String(new Date(a,m,0).getDate()).padStart(2,'0')}`;rot=`${MESES[m-1]} ${a}`}
+  const dias=[];for(let x=ini;x<=fim;x=somaDias(x,1))dias.push(x);
+  const mp=Object.fromEntries(dias.map(x=>[x,eventosDia(x).filter(e=>!off[e.c]&&(!permit||permit.includes(e.c)))]));
+  const chip=e=>`<button class="chip dc" style="--c:${CATS[e.c][1]}" data-a="dcDia" data-d="${e.d}" title="${esc((e.ini?e.ini+' · ':'')+e.tit)}">${e.ini?`<b>${esc(e.ini)}</b> `:''}<span class="cn">${esc(e.tit)}</span></button>`;
+  const lin=e=>`<div class="dcl" style="--c:${CATS[e.c][1]}"><div class="dch">${e.ini?`<b>${esc(e.ini)}</b>${e.fim?`<span>${esc(e.fim)}</span>`:''}`:'<span>Dia<br>todo</span>'}</div>${e.q?avatar(e.q):''}<div class="dci"><b>${esc(e.tit)}</b><div class="small mut">${esc(CATS[e.c][0])}${e.sub?' · '+esc(e.sub):''}</div></div>${e.a?`<button data-a="${e.a}" data-id="${esc(e.id)}">Abrir</button>`:''}</div>`;
+  let corpo;
+  if(vis==='dia')corpo=mp[d].length?`<div class="dclist">${mp[d].map(lin).join('')}</div>`:'<p class="mut">Nada marcado para este dia.</p>';
+  else if(vis==='sem')corpo=`<div class="agsem">${dias.map(x=>`<div class="agcol ${x===hj?'hoje':''}"><button class="agh" data-a="dcDia" data-d="${x}"><span>${diaSemana(x).slice(0,3)}</span> <b>${x.slice(8)}</b></button>${mp[x].map(e=>chip({...e,d:x})).join('')||'<span class="small mut agvz">—</span>'}</div>`).join('')}</div>`;
+  else{const pri=(new Date(ini+'T12:00:00').getDay()+6)%7,cel=[];for(let i=0;i<pri;i++)cel.push('<div class="cd vz"></div>');
+    for(const x of dias){const l=mp[x];cel.push(`<div class="cd ${x===hj?'hoje':''}"><button class="dn agdn" data-a="dcDia" data-d="${x}">${+x.slice(8)}</button>${l.slice(0,3).map(e=>chip({...e,d:x})).join('')}${l.length>3?`<button class="chip mais" data-a="dcDia" data-d="${x}">+${l.length-3}</button>`:''}</div>`)}
+    while(cel.length%7)cel.push('<div class="cd vz"></div>');corpo=`<div class="cal7">${DIAS.map(n=>`<div class="ch">${n.slice(0,3)}</div>`).join('')}${cel.join('')}</div>`}
+  return `<div class="row between"><h2>${ic('cal',28)} ${permit?'Calendário do Centro':'Calendário'}</h2><button class="pri" data-a="novaAct" data-data="${vis==='dia'?d:hj}">${ic('mais',16)} Actividade</button></div>
+  <div class="row between agbar"><div class="seg" role="group" aria-label="Ver por">${[['dia','Dia'],['sem','Semana'],['mes','Mês']].map(([k,n])=>`<button class="${vis===k?'on':''}" data-a="dcV" data-v="${k}" aria-pressed="${vis===k}">${n}</button>`).join('')}</div>
+   <div class="row dianav"><button data-a="dcNav" data-n="-1" aria-label="Anterior">${ic('esq',16)}</button><button data-a="dcHoje">Hoje</button><button data-a="dcNav" data-n="1" aria-label="Seguinte">${ic('dir',16)}</button><strong class="aglabel">${esc(rot)}</strong></div></div>
+  <div class="row filtros">${CT.map(([k,[n,c]])=>`<button class="fch ${off[k]?'':'on'}" style="--c:${c}" data-a="dcF" data-v="${k}" aria-pressed="${!off[k]}"><i></i>${n}</button>`).join('')}</div>
+  ${corpo}`;
+}
+function barras(titulo,sub,labels,series,fmt){
+  fmt=fmt||(v=>v);const W=640,H=190,pl=40,pb=24,pt=10,n=labels.length,bw=(W-pl)/n,max=Math.max(1,...labels.map((_,i)=>series.reduce((t,x)=>t+Math.max(0,x.v[i]||0),0)));
+  const nice=m=>{const p=Math.pow(10,Math.floor(Math.log10(m))),f=m/p;return (f<=1?1:f<=2?2:f<=5?5:10)*p},top=nice(max);
+  const y=v=>pt+(H-pt-pb)*(1-v/top);
+  const grelha=(top<4?[0,1]:[0,.5,1]).map(f=>`<line x1="${pl}" x2="${W}" y1="${y(top*f)}" y2="${y(top*f)}" stroke="var(--line)"/><text x="${pl-6}" y="${y(top*f)+4}" text-anchor="end" font-size="10" fill="var(--mut)">${fmt(Math.round(top*f))}</text>`).join('');
+  const bars=labels.map((l,i)=>{let acc=0;const w=Math.min(26,bw*.6),x=pl+i*bw+(bw-w)/2;return series.map(sr=>{const v=Math.max(0,sr.v[i]||0),h=(H-pt-pb)*v/top,yy=y(acc+v);acc+=v;return v?`<rect x="${x}" y="${yy}" width="${w}" height="${h}" rx="3" fill="${sr.c}"><title>${esc(l)} · ${esc(sr.n)}: ${esc(String(fmt(v)))}</title></rect>`:''}).join('')+`<text x="${x+w/2}" y="${H-8}" text-anchor="middle" font-size="10" fill="var(--mut)">${esc(l)}</text>`}).join('');
+  return `<div class="card grafc"><h3>${titulo}</h3><p class="small mut">${sub}</p><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(titulo)}" style="width:100%;height:auto">${grelha}${bars}</svg>${series.length>1?`<div class="legenda">${series.map(x=>`<span class="modtag" style="--c:${x.c}"><i style="background:${x.c}"></i>${esc(x.n)}</span>`).join('')}</div>`:''}</div>`;
+}
+function dadosAno(ano){
+  const out=[];
+  for(let i=0;i<12;i++){
+    const mes=`${ano}-${String(i+1).padStart(2,'0')}`,fim=`${mes}-31`,r=resumoMes(mes);
+    const novos={colegio:0,domicilio:0,centro:0};listaAl().forEach(a=>{if((a.inicio||'').slice(0,7)===mes&&novos[a.tipo]!==undefined)novos[a.tipo]++});
+    const activos=listaAl(a=>a.estado!=='Inactivo'&&(!a.inicio||a.inicio<=fim)).length;
+    let aulas={dom:0,cen:0,col:0};const n=new Date(ano,i+1,0).getDate();
+    for(let d=1;d<=n;d++){const x=`${mes}-${String(d).padStart(2,'0')}`;for(const e of eventosDia(x))if(aulas[e.c]!==undefined)aulas[e.c]++}
+    out.push({mes,lab:MESES[i].slice(0,3),novos,activos,aulas,entradas:r.entradas||0,lucro:r.lucro||0});
+  }
+  return out;
+}
+function vDGraf(){
+  const ano=+S.gAno||+hoje().slice(0,4),D=dadosAno(ano),L=D.map(x=>x.lab);
+  const mi=D.findIndex(x=>x.mes===hoje().slice(0,7)),prev=mi>0?D[mi-1]:null,cur=mi>=0?D[mi]:null;
+  const delta=(a,b)=>b===undefined||b===null?'':(a-b>0?`<span class="ok">▲ ${a-b}</span>`:a-b<0?`<span class="bad">▼ ${Math.abs(a-b)}</span>`:'<span class="mut">=</span>');
+  const nv=x=>x.novos.colegio+x.novos.domicilio+x.novos.centro,au=x=>x.aulas.dom+x.aulas.cen+x.aulas.col;
+  return `<div class="row between"><h2>${ic('painel',28)} Gráficos</h2><div class="row dianav"><button data-a="gAno" data-n="-1" aria-label="Ano anterior">${ic('esq',16)}</button><strong class="aglabel">${ano}</strong><button data-a="gAno" data-n="1" aria-label="Ano seguinte">${ic('dir',16)}</button></div></div>
+  ${cur?`<div class="stats">${stat('Alunos activos',cur.activos+' '+delta(cur.activos,prev?.activos),'lista')}${stat('Novos alunos este mês',nv(cur)+' '+delta(nv(cur),prev&&nv(prev)),'user')}${stat('Aulas previstas este mês',au(cur)+' '+delta(au(cur),prev&&au(prev)),'agenda')}${stat('Lucro este mês',oculto(money(cur.lucro)),'check')}</div>`:''}
+  <div class="grafs">${pizza('Alunos novos por mês (pizza)','Que parte dos alunos do ano entrou em cada mês',D.map(x=>({n:x.lab,v:nv(x)})))}${barras('Alunos novos por mês','Quantos alunos entraram em cada mês, por tipo',L,[{n:'Colégios',c:CATS.col[1],v:D.map(x=>x.novos.colegio)},{n:'Ao domicílio',c:CATS.dom[1],v:D.map(x=>x.novos.domicilio)},{n:'Centro',c:CATS.cen[1],v:D.map(x=>x.novos.centro)}])}
+  ${barras('Alunos activos','Total de alunos no fim de cada mês',L,[{n:'Alunos',c:'#6d4bd1',v:D.map(x=>x.activos)}])}
+  ${barras('Aulas por mês','Aulas previstas nos horários',L,[{n:'Colégios',c:CATS.col[1],v:D.map(x=>x.aulas.col)},{n:'Ao domicílio',c:CATS.dom[1],v:D.map(x=>x.aulas.dom)},{n:'Centro',c:CATS.cen[1],v:D.map(x=>x.aulas.cen)}])}
+  ${ver()?linha('Entradas e lucro','Dinheiro que entrou e o que ficou',L,[{n:'Entradas',c:'#16a34a',v:D.map(x=>x.entradas)},{n:'Lucro',c:'#f59e0b',v:D.map(x=>x.lucro)}],k1):''}</div>`;
+}
 function vInicio(){
-  const hj=hoje(),mes=hj.slice(0,7),r=resumoMes(mes),nF=activos().length,nA=listaAl(a=>a.estado!=='Inactivo').length;
-  const atr=r.L.filter(x=>!pagoDe(mes,x.id)&&estadoPag(mes,x.e)==='atraso').sort((a,b)=>b.valor-a.valor);
-  const porPagar=lista().filter(f=>f.estado!=='Inactivo'&&!mensal(f,'pago',mes)).length;
-  const act=Object.values(S.activs).filter(a=>a.data>=hj).sort((a,b)=>(a.data+(a.inicio||'')).localeCompare(b.data+(b.inicio||''))).slice(0,5);
-  const cf=S.perfil==='adm'?conflitos().length:0;
+  const hj=hoje(),mes=hj.slice(0,7),r=resumoMes(mes),fs=activos(),al=listaAl(a=>a.estado!=='Inactivo'),n=t=>al.filter(a=>a.tipo===t).length;
+  const atrL=r.L.filter(x=>!pagoDe(mes,x.id)&&estadoPag(mes,x.e)==='atraso'),porPagar=fs.filter(f=>!mensal(f,'pago',mes)).length;
+  const cf=S.perfil==='adm'?conflitos().length:0,npd=Object.values(S.aprov).filter(a=>a.estado==='Pendente').length;
+  const faltas=lista().flatMap(f=>regsDe(f.id)).filter(x=>x.data.startsWith(mes)&&(x.estado==='falta'||x.estado==='justificada')).length;
+  const ms=Object.values(S.metas).filter(m=>m.estado!=='Concluída').length,cs=listaCli().filter(c=>c.estado!=='Inactivo').length;
+  const nAt=l=>atrL.filter(x=>l.includes(x.tipo)).length;
+  const tab=(tit,ico,linhas,ar,v)=>`<section class="card tabarea"><div class="row between"><h3>${ic(ico,20)} ${tit}</h3><button data-a="irA" data-ar="${ar}" data-v="${v}">Abrir</button></div><table class="resumo">${linhas.map(([a,b])=>`<tr><td>${a}</td><td class="n"><b>${b}</b></td></tr>`).join('')}</table></section>`;
   return `<h2>${ic('painel',28)} Início</h2>
-  ${cf?`<div class="note apv">${ic('alert',16)} <b>${cf} conflito(s) de dados.</b> <button class="lk" data-a="irA" data-ar="apr" data-v="apr">Ver</button></div>`:''}
-  <div class="stats">${stat('Funcionários',nF,'lista')}${stat('Alunos',nA,'user')}${stat('Receitas do mês',oculto(money(r.entradas)),'pag')}${stat('Lucro do mês',oculto(money(r.lucro)),'check')}</div>
-  ${aulasDiaHTML()}
-  <div class="duplo">
-  <section class="card stack"><h3>${ic('alert',20)} Pagamentos pendentes</h3>
-    ${atr.length?atr.slice(0,6).map(x=>`<div class="obj"><div><b>${esc(x.nome)}</b><div class="small mut">${esc(TIPOA[x.tipo]||'')}</div></div><span class="val">${oculto(money(x.valor))}</span></div>`).join('')+(atr.length>6?`<p class="small mut">e mais ${atr.length-6}…</p>`:''):'<p class="mut">Nenhum pagamento em atraso.</p>'}
-    <div class="row"><button data-a="irA" data-ar="sec" data-v="sPag">Ver pagamentos</button>${porPagar?`<button data-a="irA" data-ar="rh" data-v="pag">${porPagar} salário(s) por marcar como pago(s)</button>`:''}</div></section>
-  <section class="card stack"><h3>${ic('cal',20)} Próximas actividades</h3>${act.length?act.map(a=>`<div class="obj" ${mstyle(a.modalidade)}><div><b>${esc(a.titulo)}</b><div class="small mut">${dataPT(a.data)}${a.inicio?' · '+esc(a.inicio):''}${a.tipo?' · '+esc(a.tipo):''}</div></div></div>`).join(''):'<p class="mut">Nada marcado.</p>'}
-    <div><button data-a="irA" data-ar="sec" data-v="sCal">Calendário do Centro</button></div></section></div>`;
+  ${cf||npd?`<div class="note apv">${npd?`<b>${npd} pedido(s) à espera de aprovação</b> · <button class="lk" data-a="irA" data-ar="apr" data-v="apr">ver</button>`:''}${cf?` ${ic('alert',16)} <b>${cf} conflito(s) de dados</b> · <button class="lk" data-a="irA" data-ar="apr" data-v="apr">ver</button>`:''}</div>`:''}
+  ${novoColHTML()}
+  <div class="grafs">${pizzaLucro(r)}${crescimento()}</div>
+  <div class="tabareas">
+  ${tab('Direção','escola',[['Colégios',cs],['Alunos nos colégios',n('colegio')],['Alunos ao domicílio',n('domicilio')],['Pagamentos em atraso',nAt(['colegio','domicilio'])]],'ger','dMod')}
+  ${tab('Secretaria · Centro','estrela',[['Alunos no Centro',n('centro')],['Turmas',(centroDoc().turmas||[]).length],['Pagamentos em atraso',nAt(['centro'])],['Aulas hoje',eventosDia(hj).filter(e=>e.c==='cen').length]],'sec','sCentro')}
+  ${tab('Recursos Humanos','lista',[['Funcionários activos',fs.length],['Faltas este mês',faltas],['Salários por pagar',porPagar]],'rh','painel')}
+  ${tab('Finanças','pag',[['Entradas do mês',oculto(money(r.entradas))],['Lucro do mês',oculto(money(r.lucro))],['Em falta (mensalidades)',oculto(money(r.falta))]],'tes','tResumo')}
+  ${tab('Comercial','estrela',[['Colégios e parcerias',cs],['Objectivos em curso',ms]],'com','sColegios')}
+  </div>`;
 }
 /* =====================  GESTOR COMERCIAL  ===================== */
 function vFunil(){
@@ -1285,10 +1351,10 @@ function vFunil(){
 /* ---------- Colégios ---------- */
 function vSColegios(){
   const l=listaCli();
-  return `<div class="row between"><h2>${ic('escola',28)} ${com()?'Colégios e parcerias':'Colégios'}</h2><div class="row">${com()?'':btnColegio()}<button class="pri" data-a="novoCli">${ic('mais',16)} Novo colégio</button></div></div>
-  ${l.length?`<div class="grid">${l.map(c=>{const al=alunosDoCli(c.id).length,st=estadoPag(hoje().slice(0,7),c);const lc=lucroCli(c,hoje().slice(0,7));return `<div class="card"><div class="row between"><div class="quem">${avatar(c)}<h3>${esc(c.nome)}</h3></div><span class="pill ${c.estado==='Inactivo'?'fa':c.fase&&c.fase!=='Parceria fechada'?'at':'ok'}">${esc(c.estado==='Inactivo'?'Inactivo':c.fase||'Parceria fechada')}</span></div>
+  return `<div class="row between"><h2>${ic('escola',28)} ${com()?'Colégios e parcerias':'Colégios'}</h2><div class="row">${com()?'':btnColegio()}${com()?`<button data-a="importRH">${ic('down',16)} Importar do RH</button>`:''}<button class="pri" data-a="novoCli">${ic('mais',16)} Novo colégio</button></div></div>
+  ${l.length?`<div class="grid">${l.map(c=>{const al=alunosDoCli(c.id).length,st=estadoPag(hoje().slice(0,7),c);const lc=lucroCli(c,hoje().slice(0,7));return `<div class="card"><div class="row between"><div class="quem">${avatar(c)}<h3>${esc(c.nome)}${novoCol()?.id===c.id?' <span class="pill nov">Novo</span>':''}</h3></div><span class="pill ${c.estado==='Inactivo'?'fa':c.fase&&c.fase!=='Parceria fechada'?'at':'ok'}">${esc(c.estado==='Inactivo'?'Inactivo':c.fase||'Parceria fechada')}</span></div>
   <dl><dt>Alunos</dt><dd>${al}${+c.totalAlunos?` de ${+c.totalAlunos}`:''}</dd><dt>Modalidades</dt><dd>${(c.mods||[]).map(m=>esc(m.nome)).join(', ')||'—'}</dd><dt>Professores</dt><dd>${lc.L.length}</dd>${com()?'':`<dt>Paga</dt><dd>${oculto(lc.valor?money(lc.valor)+' · dia '+vencDia(c):'Por definir')}<div class="small mut">${esc(TIPOPAG[c.tipoPag||'fixo'])}</div></dd><dt>Lucro/mês</dt><dd>${oculto(lc.valor?money(lc.lucro):'—')}</dd>`}${c.dFim?`<dt>Contrato</dt><dd>${diasAte(c.dFim)<0?'<b class="bad">terminou</b>':'até '+dataPT(c.dFim)}</dd>`:''}${com()?'':`<dt>Este mês</dt><dd><span class="pill ${pillP[st][0]}">${pillP[st][1]}</span></dd>`}</dl>
-  <button data-a="abrirCli" data-id="${esc(c.id)}">Abrir colégio</button></div>`}).join('')}</div>`:'<div class="card"><h3>Ainda não há colégios</h3><p class="mut">Crie o primeiro, ou use “Importar do RH” no Resumo para trazer os colégios dos locais de trabalho.</p></div>'}`;
+  <button data-a="abrirCli" data-id="${esc(c.id)}">Abrir colégio</button></div>`}).join('')}</div>`:'<div class="card"><h3>Ainda não há colégios</h3><p class="mut">Crie o primeiro, ou use “Importar do RH” (em cima) para trazer os colégios dos locais de trabalho.</p></div>'}`;
 }
 const CTABS={dados:'Dados e parceria',turmas:'Turmas',alunos:'Alunos',mods:'Modalidades',cal:'Calendário',factura:'Factura',lucro:'Pagamentos e lucro',docs:'Documentos e galeria'};
 function turmasHTML(c,mes){
@@ -1410,44 +1476,48 @@ function relatorioPagHTML(mes){
   const r=resumoMes(mes),[a,m]=mes.split('-');
   return folhaHTML(`<div class="faixa"></div><div class="topo"><h1><small>Relatório financeiro</small>CAD · Secretaria</h1><div class="nr">${MESES[+m-1]} de ${a}<b>Lucro: ${money(r.lucro)}</b>Emitido em ${dataPT(hoje())}</div></div>${contabHTML(mes,true)}`);
 }
-function vSPag(){
-  const mes=S.sMes,r=resumoMes(mes),cs=pagDoc(mes).custos||[],f=S.sTipo,L=r.L.filter(x=>!f||x.tipo===f);
-  return `<div class="row between"><h2>${ic('pag',28)} Pagamentos e contas</h2><div class="row">${btnColegio()}<button data-a="relPag">${ic('file',16)} Relatório</button></div></div>
+function vSPagMens(pre=''){
+  const mes=S.sMes,r=resumoMes(mes),sec=S.area==='sec',tipos=sec?['centro']:['colegio','domicilio'],f=tipos.includes(S.sTipo)?S.sTipo:'',base=r.L.filter(x=>tipos.includes(x.tipo)),L=base.filter(x=>!f||x.tipo===f);
+  const prev=cent(base.reduce((t,x)=>t+x.valor,0)),rec=cent(base.reduce((t,x)=>{const p=pagoDe(mes,x.id);return t+(p?(+p.valor||x.valor):0)},0));
+  return `<div class="row between"><h2>${ic('pag',28)} Pagamentos${sec?' do Centro':''}</h2><button data-a="relPag">${ic('file',16)} Relatório</button></div>${pre}
   ${mesNav()}
-  <div class="stats">${stat('Previsto',oculto(money(r.prev)),'agenda')}${stat('Recebido',oculto(money(r.rec)),'check')}${stat('Em falta',oculto(money(r.falta)),'alert')}${stat('Lucro do mês',oculto(money(r.lucro)),'pag')}</div>
-  <div class="card"><h3>Demonstração do mês · ${MESES[+mes.slice(5)-1]} de ${mes.slice(0,4)}</h3><div class="scroll">${contabHTML(mes,false)}</div></div>
-  ${centroBloco(mes)}
-  <div class="card"><h3>Outros custos do mês</h3><p class="small mut">Renda, água, transporte, material… entram no custo final.</p>${cs.map(c=>`<div class="obj"><div><b>${esc(c.desc)}</b></div><div class="row"><span>${money(c.valor)}</span><button class="del" data-a="rmCusto" data-id="${esc(c.id)}">×</button></div></div>`).join('')||'<p class="mut">Nenhum custo adicionado.</p>'}<form class="row" data-novo="custo" style="margin-top:10px"><input name="desc" required aria-label="Descrição" placeholder="Descrição, ex.: Renda do espaço" style="flex:2 1 200px;width:auto"><input name="valor" type="number" min="0" step="any" required aria-label="Valor" placeholder="Valor" style="flex:1 1 120px;width:auto"><button class="grn">Adicionar custo</button></form></div>
-  <h3>Cobranças</h3>
-  <div class="row filtros"><label class="inl">Mostrar <select id="sTipoSel"><option value="">Todos</option>${Object.entries(TIPOA).filter(([k])=>k!=='colegio').map(([k,n])=>`<option value="${k}" ${f===k?'selected':''}>${n}</option>`).join('')}<option value="colegio" ${f==='colegio'?'selected':''}>Colégios</option></select></label></div>
+  <div class="stats">${stat('Previsto',oculto(money(prev)),'agenda')}${stat('Recebido',oculto(money(rec)),'check')}${stat('Em falta',oculto(money(cent(prev-rec))),'alert')}</div>
+  ${tipos.length>1?`<div class="row filtros"><label class="inl">Mostrar <select id="sTipoSel"><option value="">Todos</option>${tipos.map(k=>`<option value="${k}" ${f===k?'selected':''}>${TIPOA[k]}${k==='colegio'?'s':''}</option>`).join('')}</select></label></div>`:''}
   <div class="scroll"><table><tr><th>Cliente</th><th>Tipo</th><th>Aulas/sem.</th><th>Dias</th><th class="n">Valor</th><th>Vence</th><th>Estado</th><th></th></tr>${L.map(x=>{const st=estadoPag(mes,x.e),p=pagoDe(mes,x.id),col=x.tipo==='colegio';return `<tr><td><button class="lk" data-a="${col?'abrirCli':'abrirAluno'}" data-id="${esc(x.id)}">${esc(x.nome)}</button></td><td>${TIPOA[x.tipo]}</td><td>${x.vezes||'—'}</td><td>${x.dias.map(d=>d.slice(0,3)).join(', ')||'—'}</td><td class="n">${col?oculto(money(x.valor)):money(x.valor)}</td><td>dia ${vencDia(x.e)}</td><td><span class="pill ${pillP[st][0]}">${pillP[st][1]}</span>${p?`<div class="small mut">${dataPT(p.data)}</div>`:''}</td><td><div class="row"><button class="${p?'':'grn'}" data-a="pagar" data-id="${esc(x.id)}" data-m="${mes}">${p?'Anular':'Marcar pago'}</button>${pagBtns(mes,x.id)}${st==='atraso'?`<button data-a="cobrar" data-id="${esc(x.id)}" data-m="${mes}" aria-label="Cobrar por WhatsApp">${ic('whats',15)}</button>`:''}</div></td></tr>`}).join('')||'<tr><td colspan="8" class="mut">Sem clientes neste mês.</td></tr>'}</table></div>`;
 }
 /* ---------- Materiais ---------- */
 function vSMat(){
-  const m=Object.values(S.materiais).sort(porNome),al=listaAl(a=>a.estado!=='Inactivo'&&(!S.sTipo||a.tipo===S.sTipo));
-  const un=m.reduce((t,x)=>t+(+x.qtd||0),0);
-  return `<div class="row between"><h2>${ic('caixa',28)} Materiais</h2><button class="pri" data-a="novoMat">${ic('mais',16)} Novo material</button></div>
-  <div class="stats">${stat('Tipos de material',m.length,'caixa')}${stat('Unidades no total',un,'lista')}${S.pecas.map(p=>{const c=contaPeca(p);return stat('Compraram '+esc(p),`${c.n} de ${c.t}`,'shirt')}).join('')}</div>
-  <div class="scroll"><table><tr><th>Material</th><th>Categoria</th><th class="n">Quantidade</th><th>Estado</th><th>Onde está</th><th></th></tr>${m.map(x=>`<tr><td><b>${esc(x.nome)}</b>${x.obs?`<div class="small mut">${esc(x.obs)}</div>`:''}</td><td>${esc(x.categoria||'—')}</td><td class="n"><div class="row" style="justify-content:flex-end;flex-wrap:nowrap"><button class="x2b" data-a="matQ" data-id="${esc(x.id)}" data-n="-1" aria-label="Menos">−</button><b>${+x.qtd||0}</b><button class="x2b" data-a="matQ" data-id="${esc(x.id)}" data-n="1" aria-label="Mais">+</button></div></td><td>${esc(x.estado||'—')}</td><td>${esc(x.local||'—')}</td><td><div class="row"><button data-a="editMat" data-id="${esc(x.id)}">Editar</button><button class="del" data-a="rmMat" data-id="${esc(x.id)}">×</button></div></td></tr>`).join('')||'<tr><td colspan="6" class="mut">Ainda sem materiais. Use “Novo material”.</td></tr>'}</table></div>
-  <section class="stack"><div class="row between"><h3>${ic('shirt',20)} Roupas da CAD: quem já comprou</h3><form class="row" data-novo="peca"><input name="nome" required aria-label="Nova peça" placeholder="Nova peça, ex.: Casaco" style="width:auto"><button class="grn">Adicionar peça</button></form></div>
-  <div class="row filtros"><label class="inl">Alunos <select id="sTipoSel2"><option value="">Todos</option>${Object.entries(TIPOA).map(([k,n])=>`<option value="${k}" ${S.sTipo===k?'selected':''}>${n}</option>`).join('')}</select></label></div>
+  const tab=S.matTab==='venda'?'venda':'inst',todos=Object.values(S.materiais).sort(porNome),inst=todos.filter(x=>!x.venda),venda=todos.filter(x=>x.venda);
+  const vend=id=>Object.values(S.tes).filter(e=>e.tipo==='uniforme'&&e.matId===id),al=listaAl(a=>a.estado!=='Inactivo'&&(S.area==='sec'?a.tipo==='centro':(!S.sTipo||a.tipo===S.sTipo)));
+  const tabs=`<div class="row"><button class="${tab==='venda'?'pri':''}" data-a="matTab" data-v="venda">À venda</button><button class="${tab==='inst'?'pri':''}" data-a="matTab" data-v="inst">Da instituição</button></div>`;
+  if(tab==='inst'){const un=inst.reduce((t,x)=>t+(+x.qtd||0),0);
+    return `<div class="row between"><h2>${ic('caixa',28)} Materiais</h2><button class="pri" data-a="novoMat">${ic('mais',16)} Novo material</button></div>${tabs}
+    <p class="small mut">O que a CAD usa nas aulas e nos eventos (colchões, colunas, aros…). Não é para vender.</p>
+    <div class="stats">${stat('Tipos de material',inst.length,'caixa')}${stat('Unidades no total',un,'lista')}</div>
+    <div class="scroll"><table><tr><th>Material</th><th>Categoria</th><th class="n">Quantidade</th><th>Estado</th><th>Onde está</th><th></th></tr>${inst.map(x=>`<tr><td><b>${esc(x.nome)}</b>${x.obs?`<div class="small mut">${esc(x.obs)}</div>`:''}</td><td>${esc(x.categoria||'—')}</td><td class="n"><div class="row" style="justify-content:flex-end;flex-wrap:nowrap"><button class="x2b" data-a="matQ" data-id="${esc(x.id)}" data-n="-1" aria-label="Menos">−</button><b>${+x.qtd||0}</b><button class="x2b" data-a="matQ" data-id="${esc(x.id)}" data-n="1" aria-label="Mais">+</button></div></td><td>${esc(x.estado||'—')}</td><td>${esc(x.local||'—')}</td><td><div class="row"><button data-a="editMat" data-id="${esc(x.id)}">Editar</button><button class="del" data-a="rmMat" data-id="${esc(x.id)}">×</button></div></td></tr>`).join('')||'<tr><td colspan="6" class="mut">Ainda sem materiais. Use “Novo material”.</td></tr>'}</table></div>`}
+  const tot=venda.reduce((t,x)=>{const v=vend(x.id);return{q:t.q+v.reduce((a,e)=>a+(+e.qtd||0),0),r:t.r+v.reduce((a,e)=>a+e.qtd*e.preco,0),l:t.l+v.reduce((a,e)=>a+e.qtd*(e.preco-e.custo),0)}},{q:0,r:0,l:0});
+  return `<div class="row between"><h2>${ic('caixa',28)} Materiais</h2><button class="pri" data-a="novoVenda">${ic('mais',16)} Novo produto à venda</button></div>${tabs}
+  <p class="small mut">Produtos que a CAD vende (roupas, acessórios…). Cada venda vai logo para as Finanças.</p>
+  <div class="stats">${stat('Produtos',venda.length,'shirt')}${stat('Unidades vendidas',tot.q,'lista')}${stat('Receita das vendas',oculto(money(tot.r)),'pag')}${stat('Lucro das vendas',oculto(money(tot.l)),'check')}</div>
+  <div class="scroll"><table><tr><th>Produto</th><th class="n">Preço de venda</th><th class="n">Custo de produção</th><th class="n">Lucro por un.</th><th class="n">Em stock</th><th class="n">Vendidos</th><th></th></tr>${venda.map(x=>{const v=vend(x.id),q=v.reduce((a,e)=>a+(+e.qtd||0),0);return `<tr><td><b>${esc(x.nome)}</b></td><td class="n">${money(x.preco)}</td><td class="n">${money(x.custoProd)}</td><td class="n">${money((+x.preco||0)-(+x.custoProd||0))}</td><td class="n"><b class="${(+x.qtd||0)<=2?'fa':''}">${+x.qtd||0}</b></td><td class="n">${q}</td><td><div class="row"><button class="grn" data-a="vender" data-id="${esc(x.id)}">Vender</button><button data-a="editVenda" data-id="${esc(x.id)}">Editar</button><button class="del" data-a="rmMat" data-id="${esc(x.id)}">×</button></div></td></tr>`}).join('')||'<tr><td colspan="7" class="mut">Ainda sem produtos. Use “Novo produto à venda”.</td></tr>'}</table></div>
+  <section class="stack"><h3>${ic('shirt',20)} Quem já comprou roupa da CAD</h3>
+  ${S.area==='sec'?'':`<div class="row filtros"><label class="inl">Alunos <select id="sTipoSel2"><option value="">Todos</option>${Object.entries(TIPOA).map(([k,n])=>`<option value="${k}" ${S.sTipo===k?'selected':''}>${n}</option>`).join('')}</select></label></div>`}
   <div class="scroll"><table><tr><th>Aluno</th><th>Tipo</th>${S.pecas.map(p=>`<th class="c">${esc(p)}</th>`).join('')}<th>Tamanho</th></tr>${al.map(a=>`<tr><td><button class="lk" data-a="abrirAluno" data-id="${esc(a.id)}">${esc(a.nome)}</button></td><td>${TIPOA[a.tipo]}</td>${S.pecas.map(p=>`<td class="c"><button class="chk ${a.pecas?.[p]?'on':''}" data-a="peca" data-id="${esc(a.id)}" data-p="${esc(p)}" aria-pressed="${!!a.pecas?.[p]}" aria-label="${esc(p)} de ${esc(a.nome)}">${a.pecas?.[p]?ic('check',14):''}</button></td>`).join('')}<td>${esc(a.tamanho||'—')}</td></tr>`).join('')||`<tr><td colspan="${S.pecas.length+3}" class="mut">Ainda sem alunos.</td></tr>`}</table></div></section>`;
+}
+function formVenda(m){
+  abrir(m?'Editar produto':'Novo produto à venda',campo('nome','Produto',m?.nome,'required')+campo('preco','Preço de venda (cada)',m?.preco,'type="number" min="0" step="any" required')+campo('custoProd','Custo de produção ou compra (cada)',m?.custoProd,'type="number" min="0" step="any" required')+campo('qtd','Quantidade em stock',m?.qtd??0,'type="number" min="0" required'),
+  v=>{const n=m?{...clone(m),...v}:{id:uid(),...v};n.venda=true;n.qtd=+v.qtd||0;n.preco=+v.preco||0;n.custoProd=+v.custoProd||0;if(S.pecas&&!S.pecas.includes(n.nome)&&/camis|casaco|t-?shirt|uniforme|short|legging|colant|sapat/i.test(n.nome))S.pecas.push(n.nome);return saveMat(n)});
+}
+function formVender(m){
+  abrir('Vender · '+esc(m.nome),`<p class="full small mut">Em stock: <b>${+m.qtd||0}</b>. A venda entra nas Finanças (Entradas › Uniformes).</p>`+campo('data','Data',hoje(),'type="date" required')+campo('qtd','Quantidade',1,'type="number" min="1" required')+campo('preco','Preço de venda (cada)',m.preco,'type="number" min="0" step="any" required')+campo('destino','Vendido a (aluno, colégio…)','', 'list="lDest"')+`<datalist id="lDest">${[...listaCli().map(c=>c.nome),...listaAl().map(a=>a.nome)].map(x=>`<option value="${esc(x)}">`).join('')}</datalist>`,
+  async v=>{const q=+v.qtd||0;if(q<1){$('#erro').textContent='Indique a quantidade.';return false}if(q>(+m.qtd||0)){$('#erro').textContent=`Só tem ${+m.qtd||0} em stock.`;return false}
+    const e={id:uid(),tipo:'uniforme',data:v.data,peca:m.nome,qtd:q,preco:+v.preco||0,custo:+m.custoProd||0,destino:v.destino,matId:m.id};
+    const al=listaAl().find(a=>v.destino&&norm(a.nome)===norm(v.destino));if(al&&S.pecas.includes(m.nome)){const x=clone(al);(x.pecas??={})[m.nome]=true;saveAl(x)}
+    if(!await saveTes(e))return false;const n=clone(m);n.qtd=(+m.qtd||0)-q;await saveMat(n);setTimeout(()=>toast('Venda registada nas Finanças.'),80);return true});
 }
 /* ---------- Calendário do Centro ---------- */
 const TACT={Aula:'ok',Evento:'ju','Competição':'fa',Feriado:'ca','Reunião':'at'};
-function vSCal(){
-  const mes=S.sMes,[a,m]=mes.split('-').map(Number),n=new Date(a,m,0).getDate(),ini=(new Date(a,m-1,1).getDay()+6)%7,hj=hoje();
-  const as=Object.values(S.activs).filter(x=>x.data.startsWith(mes)).sort((x,y)=>(x.data+(x.inicio||'')).localeCompare(y.data+(y.inicio||'')));
-  const aulasCentro={};{const cc=centroDoc();(cc.turmas||[]).forEach(t=>aulasTurma(cc,t,mes).forEach(a=>(aulasCentro[a.data]??=[]).push([t,a.estado])))}
-  const cel=[];for(let i=0;i<ini;i++)cel.push('<div class="cd vz"></div>');
-  for(let d=1;d<=n;d++){const iso=`${mes}-${String(d).padStart(2,'0')}`;
-    cel.push(`<div class="cd ${iso===hj?'hoje':''}"><div class="row between" style="flex-wrap:nowrap"><span class="dn">${d}</span><button class="x2b" data-a="novaAct" data-data="${iso}" aria-label="Adicionar actividade a ${d}">+</button></div>${(aulasCentro[iso]||[]).map(([t,e])=>`<button class="chip ${ESTA[e][0]}" ${mstyle(t.modalidade)} data-a="marcaT" data-d="${iso}" data-t="${esc(t.id)}" data-c="centro"><b>${esc(t.hora||'')}</b> <span class="cn">${esc(t.nome)}</span></button>`).join('')}${as.filter(x=>x.data===iso).map(x=>`<button class="chip ${TACT[x.tipo]||'ok'}" ${mstyle(x.modalidade)} data-a="editAct" data-id="${esc(x.id)}"><b>${esc(x.inicio||'')}</b> <span class="cn">${esc(x.titulo)}</span></button>`).join('')}</div>`)}
-  while(cel.length%7)cel.push('<div class="cd vz"></div>');
-  return `<div class="row between"><h2>${ic('cal',28)} Calendário do Centro</h2><div class="row"><button data-a="actFolha">${ic('print',16)} Ver / imprimir</button><button class="pri" data-a="novaAct" data-data="${hj.startsWith(mes)?hj:mes+'-01'}">${ic('mais',16)} Nova actividade</button></div></div>
-  ${mesNav()}<div class="cal7">${DIAS.map(d=>`<div class="ch">${d.slice(0,3)}</div>`).join('')}${cel.join('')}</div>
-  <div class="legenda">${Object.keys(TACT).map(k=>`<span class="pill ${TACT[k]}">${k}</span>`).join('')}</div>
-  <div class="card"><h3>Actividades de ${MESES[m-1]}</h3>${as.map(x=>`<div class="obj"><div><b>${esc(x.titulo)}</b> <span class="pill ${TACT[x.tipo]||''}">${esc(x.tipo||'')}</span><div class="small mut">${dataPT(x.data)}${x.inicio?' · '+esc(x.inicio)+(x.fim?'–'+esc(x.fim):''):''}${x.modalidade?' · '+esc(x.modalidade):''}${x.resp?' · '+esc(x.resp):''}</div>${x.obs?`<div class="small">${esc(x.obs)}</div>`:''}</div><button data-a="editAct" data-id="${esc(x.id)}">Editar</button></div>`).join('')||'<p class="mut">Nada marcado para este mês.</p>'}</div>`;
-}
+function vSCal(){return vDCal(['cen','act'])}
 function actividadesHTML(mes){
   const [a,m]=mes.split('-').map(Number),n=new Date(a,m,0).getDate(),ini=(new Date(a,m-1,1).getDay()+6)%7;
   const as=Object.values(S.activs).filter(x=>x.data.startsWith(mes)).sort((x,y)=>(x.data+(x.inicio||'')).localeCompare(y.data+(y.inicio||'')));
@@ -1459,18 +1529,19 @@ function actividadesHTML(mes){
   <table class="res"><tr><th>Data</th><th>Hora</th><th>Actividade</th><th>Tipo</th><th>Responsável</th></tr>${as.map(x=>`<tr><td>${dataPT(x.data)}</td><td>${esc(x.inicio||'')}${x.fim?'–'+esc(x.fim):''}</td><td>${esc(x.titulo)}${x.obs?'<br>'+esc(x.obs):''}</td><td>${esc(x.tipo||'')}</td><td>${esc(x.resp||'')}</td></tr>`).join('')||'<tr><td colspan="5">Sem actividades.</td></tr>'}</table>`);
 }
 function vSec(){
-  return {cObj:vCObj,cFunil:vFunil,sPainel:vSPainel,sColegios:vSColegios,sCliente:vSCliente,sDom:()=>vSAlunos('domicilio'),sCentro:vCentro,sAluno:vSAluno,sPag:vSPag,sMat:vSMat,sCal:vSCal,tResumo:vTResumo,tEntradas:vTEntradas,tSaidas:vTSaidas,sDef:()=>`<h2>Definições da Secretaria</h2>${secDefHTML()}${local?pastaHTML():''}`}[S.view]();
+  return {dMod:vDMod,dCal:vDCal,dGraf:vDGraf,oCal:vObjs,cPainel:vCPainel,cObj:vCObj,cFunil:vFunil,sPainel:vSPainel,sColegios:vSColegios,sCliente:vSCliente,sDom:()=>vSAlunos('domicilio'),sCentro:vCentro,sAluno:vSAluno,sPag:vSPag,sMat:vSMat,sCal:vSCal,tResumo:vTResumo,tEntradas:vTEntradas,tSaidas:vTSaidas,sDef:()=>`<h2>Definições da Secretaria</h2>${secDefHTML()}${local?pastaHTML():''}`}[S.view]();
 }
 /* ---------- formulários da Secretaria ---------- */
 function formCli(c){
   abrir(c?'Editar colégio':'Novo colégio',campo('nome','Nome do colégio',c?.nome,'required')+campo('nif','NIF / n.º de contribuinte',c?.nif)+campo('telefone','Telefone',c?.telefone)+campo('email','E-mail',c?.email,'type="email"')+campo('contacto','Director ou pessoa de contacto',c?.contacto)+campo('morada','Morada',c?.morada)+`<fieldset class="full"><legend>Datas</legend><div class="form">${DATASC.map(([k,n])=>campo(k,n,c?.[k]||(k==='inicio'&&!c?hoje():''),'type="date"')).join('')}</div></fieldset>`+campo('totalAlunos','Quantos alunos tem o colégio',c?.totalAlunos,'type="number" min="0"')+(com()?'':sel('tipoPag','Como o colégio paga',c?.tipoPag||'fixo',TIPOPAG)+campo('valor','Valor (fixo por mês, por aluno ou por aula; não usado se cada turma tem o seu)',c?.valor,'type="number" min="0" step="any"')+campo('diaPag','Dia do mês em que paga (1 a 28)',c?.diaPag,'type="number" min="1" max="28"'))+sel('fase','Fase da parceria',c?.fase||(c?'Parceria fechada':'Prospecção'),FASES)+sel('estado','Estado',c?.estado||'Activo',['Activo','Inactivo'])+`<label class="full">Observações<textarea name="obs" rows="2">${esc(c?.obs)}</textarea></label>`,
-  async v=>{const n=c?{...clone(c),...v}:{id:uid(),mods:[],turmas:[],...v};const ok=await saveCli(n);if(ok&&!c){S.view='sCliente';S.cid=n.id;S.cTab='dados';render()}return ok});
+  async v=>{const n=c?{...clone(c),...v}:{id:uid(),mods:[],turmas:[],criadoEm:new Date().toISOString(),por:S.perfil,...v};const ok=await saveCli(n);if(ok&&!c){S.view='sCliente';S.cid=n.id;S.cTab='dados';render()}return ok});
 }
 function formAluno(a,tipo,cid){
   tipo=a?.tipo||tipo;const c=S.clientes[a?.clienteId||cid];
   const mods=[...new Set([...(c?.mods||[]).map(m=>m.nome),...lista().flatMap(f=>f.modalidades||[]),...listaAl().map(x=>x.modalidade).filter(Boolean)])];
-  const ext=tipo==='colegio'?'':`<label class="full">Professor<select name="professor"><option value="">—</option>${lista().filter(f=>f.estado!=='Inactivo').map(f=>`<option value="${esc(f.id)}" ${a?.professor===f.id?'selected':''}>${esc(f.nome)}</option>`).join('')}</select></label>
-    <fieldset class="full"><legend>Dias das aulas${tipo==='centro'?' (o preço depende de quantos dias)':''}</legend><div class="checks">${DIAS.map(d=>`<label class="check"><input type="checkbox" name="dias" value="${d}" ${(a?.dias||[]).includes(d)?'checked':''}> ${d}</label>`).join('')}</div></fieldset>`+campo('hora','Hora das aulas',a?.hora,'type="time"')+(tipo==='domicilio'?sel('base','O aluno paga',a?.base||'mes',{mes:'Mensalidade fixa',aula:'Por aula dada'})+campo('valor','Valor (mensalidade, ou valor de cada aula)',a?.valor,'type="number" min="0" step="any"'):campo('valorManual','Valor especial (deixe vazio para usar o preço do Centro)',a?.valorManual,'type="number" min="0" step="any"'))+campo('inicio','Cliente da CAD desde',a?.inicio||hoje(),'type="date"')+campo('diaPag','Dia de vencimento (vazio = padrão)',a?.diaPag,'type="number" min="1" max="28"');
+  const pagoBloco=tipo==='centro'?`<fieldset class="full"><legend>Pagamento</legend><div class="grid2">${sel('vezesSem','Aulas por semana',String(a?.vezesSem||vezes(a||{})||1),{1:'1 vez por semana',2:'2 vezes por semana',3:'3 vezes por semana',4:'4 vezes por semana',5:'5 vezes por semana'})}${campo('valorManual','Quanto paga por mês',a?.valorManual,`type="number" min="0" step="any" placeholder="Usar preço do Centro"`)}${campo('diaPag','Dia do pagamento (1 a 28)',a?.diaPag,`type="number" min="1" max="28" placeholder="Padrão: dia ${S.venc||10}"`)}</div><p class="small mut">Deixe «Quanto paga» vazio para usar o preço do Centro: 1×/sem = ${money(S.precos[1]||0)} · 2× = ${money(S.precos[2]||0)} · 3× = ${money(S.precos[3]||0)}.</p></fieldset>`:`<fieldset class="full"><legend>Pagamento</legend><div class="grid2">${sel('vezesSem','Aulas por semana',String(a?.vezesSem||vezes(a||{})||1),{1:'1 vez por semana',2:'2 vezes por semana',3:'3 vezes por semana',4:'4 vezes por semana',5:'5 vezes por semana'})}${sel('base','O aluno paga',a?.base||'mes',{mes:'Mensalidade fixa',aula:'Por aula dada'})}${campo('valor','Valor (mensalidade, ou de cada aula)',a?.valor,'type="number" min="0" step="any"')}${campo('diaPag','Dia do pagamento (1 a 28)',a?.diaPag,`type="number" min="1" max="28" placeholder="Padrão: dia ${S.venc||10}"`)}</div></fieldset>`;
+  const ext=tipo==='colegio'?'':`<label class="full">Professor<select name="professor"><option value="">—</option>${lista().filter(f=>f.estado!=='Inactivo').map(f=>`<option value="${esc(f.id)}" ${a?.professor===f.id?'selected':''}>${esc(f.nome)}</option>`).join('')}</select></label>${pagoBloco}
+    <fieldset class="full"><legend>Dias das aulas</legend><div class="checks">${DIAS.map(d=>`<label class="check"><input type="checkbox" name="dias" value="${d}" ${(a?.dias||[]).includes(d)?'checked':''}> ${d}</label>`).join('')}</div></fieldset>`+campo('hora','Hora das aulas',a?.hora,'type="time"')+campo('inicio','Cliente da CAD desde',a?.inicio||hoje(),'type="date"');
   abrir(a?'Editar aluno':'Novo aluno'+(tipo==='colegio'&&c?` em ${esc(c.nome)}`:''),campo('nome','Nome completo',a?.nome,'required')+campo('nascimento','Data de nascimento',a?.nascimento,'type="date"')+campo('morada','Onde vive',a?.morada)+campo('telefone','Telefone do aluno',a?.telefone)+campo('encarregado','Encarregado de educação',a?.encarregado)+campo('telEnc','Telefone do encarregado',a?.telEnc)+
     campo('modalidade','Modalidade',a?.modalidade,'list="lmA"')+`<datalist id="lmA">${mods.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>`+campo('inicioPratica','Pratica desde',a?.inicioPratica,'type="date"')+sel('nivel','Nível',a?.nivel||'Iniciante',NIVEIS)+campo('tamanho','Tamanho da roupa',a?.tamanho)+ext+sel('estado','Estado',a?.estado||'Activo',['Activo','Inactivo'])+`<label class="full">Observações<textarea name="obs" rows="2">${esc(a?.obs)}</textarea></label>`,
   async(v,fd)=>{const ck=chkAluno(v.nome,v.nascimento,a?.id);if(ck.err||(!a&&ck.ex)){$('#erro').textContent=ck.err||`Este aluno já existe (${TIPOA[ck.ex.tipo]}). Abra o existente em vez de o repetir.`;return false}const n=a?clone(a):{id:uid(),tipo,clienteId:tipo==='colegio'?cid:'',prog:[],pecas:{}};Object.assign(n,v);if(tipo!=='colegio')n.dias=fd.getAll('dias');const ok=await saveAl(n);if(ok&&!a){S.view='sAluno';S.aid=n.id;S.aTab='perfil';render();scrollTo(0,0)}return ok});
@@ -1509,10 +1580,10 @@ function semanaCentro(){
   const c=centroDoc();
   return `<div class="semana7">${DIAS.map(d=>{const ts=(c.turmas||[]).filter(t=>(t.dias||[]).includes(d)).sort((a,b)=>(a.hora||'').localeCompare(b.hora||''));return `<div class="card"><h3>${d}</h3>${ts.map(t=>`<div class="obj"><div><b>${esc(t.hora||'—')}${t.fim?'–'+esc(t.fim):''}</b> ${esc(t.nome)}<div class="small mut">${esc(t.modalidade||'')} · ${esc(S.funcs[t.prof]?.nome||'sem professor')} · ${(t.alunos||[]).length||+t.nAlunos||0} aluno(s)</div></div></div>`).join('')||'<p class="small mut">Sem aulas.</p>'}</div>`}).join('')}</div>`;
 }
-const CENTABS={alunos:'Alunos',turmas:'Turmas',semana:'Horário da semana',cal:'Calendário das aulas'};
+const CENTABS={alunos:'Alunos',turmas:'Turmas'};
 function vCentro(){
   const c=centroDoc(),tab=S.cenTab in CENTABS?S.cenTab:'alunos';
-  const corpo=tab==='alunos'?vSAlunos('centro'):`<h2>${ic('estrela',28)} CAD Centro · ${CENTABS[tab]}</h2>`+(tab==='turmas'?mesNav()+turmasHTML(c,S.sMes):tab==='semana'?semanaCentro():calColegio(c,S.sMes));
+  const corpo=tab==='alunos'?vSAlunos('centro'):`<h2>${ic('estrela',28)} CAD Centro · ${CENTABS[tab]}</h2>`+(mesNav()+turmasHTML(c,S.sMes));
   return `<div class="row">${Object.entries(CENTABS).map(([k,v])=>`<button class="${tab===k?'pri':''}" data-a="cenTab" data-v="${k}">${v}</button>`).join('')}</div>${corpo}`;
 }
 
@@ -1552,7 +1623,7 @@ function facturaCliHTML(c,mes){
   const aulasT=tAula.map(t=>({t,a:aulasTurma(c,t,mes)})).filter(x=>x.a.length);
   const nomesAl=t=>(t.alunos||[]).map(i=>S.alunos[i]?.nome).filter(Boolean);
   let anexo='';
-  if(aulasT.length)anexo+=`<h3 style="margin-top:18px">Calendário das aulas · ${MESES[+m-1]} de ${y}</h3><table class="contab"><tr><th>Data</th><th>Dia</th><th>Turma</th><th>Hora</th><th>Estado</th></tr>${aulasT.flatMap(x=>x.a.map(a=>({...a,t:x.t}))).sort((p,q)=>p.data.localeCompare(q.data)||p.t.nome.localeCompare(q.t.nome)).map(a=>`<tr${a.estado==='cancelada'?' class="i2"':''}><td>${dataPT(a.data)}</td><td>${diaSemana(a.data)}</td><td>${esc(a.t.nome)}</td><td>${esc(a.t.hora||'')}</td><td>${a.estado==='cancelada'?'Cancelada (não cobrada)':'Aula'}</td></tr>`).join('')}</table>`;
+  if(aulasT.length)anexo+=`<h3 style="margin-top:18px">Aulas do mês · ${MESES[+m-1]} de ${y}</h3><table class="contab"><tr><th>Data</th><th>Dia</th><th>Turma</th><th>Hora</th><th>Estado</th></tr>${aulasT.flatMap(x=>x.a.map(a=>({...a,t:x.t}))).sort((p,q)=>p.data.localeCompare(q.data)||p.t.nome.localeCompare(q.t.nome)).map(a=>`<tr${a.estado==='cancelada'?' class="i2"':''}><td>${dataPT(a.data)}</td><td>${diaSemana(a.data)}</td><td>${esc(a.t.nome)}</td><td>${esc(a.t.hora||'')}</td><td>${a.estado==='cancelada'?'Cancelada (não cobrada)':'Aula'}</td></tr>`).join('')}</table>`;
   if(L.some(x=>x.modo==='aluno')){
     const grupos=c.tipoPag==='turma'?L.filter(x=>x.modo==='aluno').map(x=>({nome:x.t.nome,n:x.qtd,nomes:nomesAl(x.t)})):[{nome:'Alunos',n:L[0].qtd,nomes:alunosDoCli(c.id).map(a=>a.nome)}];
     anexo+=`<h3 style="margin-top:18px">Alunos facturados</h3><table class="contab"><tr><th>Turma</th><th class="n">N.º de alunos</th><th>Nomes</th></tr>${grupos.map(g=>`<tr><td>${esc(g.nome)}</td><td class="n">${g.n}</td><td>${g.nomes.map(esc).join(', ')||'—'}</td></tr>`).join('')}</table>`;
@@ -1655,7 +1726,7 @@ function formUniforme(e){
 }
 function formEvento(e){
   abrir(e?'Editar evento':'Novo evento',campo('nome','Evento',e?.nome,'required')+campo('data','Data em que se realizou',e?.data||hoje(),'type="date" required')+campo('receita','Quanto entrou',e?.receita,'type="number" min="0" step="any" required')+campo('custo','Quanto custou',e?.custo,'type="number" min="0" step="any" required')+`<label class="full">Como foi o evento<textarea name="descricao" rows="3">${esc(e?.descricao)}</textarea></label>`+compField(e),
-  async v=>{const n=e?{...clone(e),...v}:{id:uid(),tipo:'evento',...v};n.receita=+v.receita||0;n.custo=+v.custo||0;delete n.comp;{const cp=await compNovo(v,e?.comp);if(cp)n.comp=cp}return saveTes(n)});
+  async v=>{const n=e?{...clone(e),...v}:{id:uid(),tipo:'evento',...(S.area==='sec'?{al:'centro'}:{}),...v};n.receita=+v.receita||0;n.custo=+v.custo||0;delete n.comp;{const cp=await compNovo(v,e?.comp);if(cp)n.comp=cp}return saveTes(n)});
 }
 function formCompra(e){
   abrir(e?'Editar compra':'Compra de equipamento ou material',campo('desc','O que se comprou',e?.desc,'required')+campo('data','Data',e?.data||hoje(),'type="date" required')+campo('qtd','Quantidade',e?.qtd||1,'type="number" min="1" required')+campo('valor','Valor total pago',e?.valor,'type="number" min="0" step="any" required')+(e?'':'<label class="check full"><input type="checkbox" name="inv" checked> Juntar ao inventário (Materiais)</label>')+compField(e),
@@ -1777,7 +1848,7 @@ async function sincLocal(f,l){   // o local do funcionário muda a turma do col�
   if(souPessoa()||!l||l.estado==='Inactivo'||!['Colégio','Centro CAD'].includes(l.tipo)||(l.tipo==='Colégio'&&!l.instituicao))return '';
   const chave=f.id+'|'+l.id,centro=l.tipo==='Centro CAD';
   let c=centro?clone(centroDoc()):listaCli().find(x=>norm(x.nome)===norm(l.instituicao)),novo=false;
-  if(!c){c={id:uid(),nome:l.instituicao,inicio:l.inicio||hoje(),valor:0,tipoPag:'turma',totalAlunos:'',mods:[],turmas:[],estado:'Activo'};novo=true}else c=clone(c);
+  if(!c){c={id:uid(),criadoEm:new Date().toISOString(),por:S.perfil,nome:l.instituicao,inicio:l.inicio||hoje(),valor:0,tipoPag:'turma',totalAlunos:'',mods:[],turmas:[],estado:'Activo'};novo=true}else c=clone(c);
   c.turmas??=[];c.mods??=[];
   const nova={modalidade:l.modalidade||'',hora:l.entrada||'',fim:l.saida||'',dias:l.dias||[],prof:f.id,nAlunos:+l.alunos||0,...(centro?{}:{valor:+l.valorColegio||0,base:l.baseColegio||'mes'})};
   let t=c.turmas.find(x=>x.rh===chave);
@@ -1806,7 +1877,7 @@ async function importarRH(){
     if(l.estado==='Inactivo')continue;
     if(l.tipo==='Colégio'&&l.instituicao){
       let c=listaCli().find(x=>norm(x.nome)===norm(l.instituicao)),novo=false;
-      if(!c){c={id:uid(),nome:l.instituicao,inicio:l.inicio||hoje(),valor:0,tipoPag:'turma',totalAlunos:'',mods:[],turmas:[],estado:'Activo'};novo=true}else c=clone(c);
+      if(!c){c={id:uid(),criadoEm:new Date().toISOString(),por:S.perfil,nome:l.instituicao,inicio:l.inicio||hoje(),valor:0,tipoPag:'turma',totalAlunos:'',mods:[],turmas:[],estado:'Activo'};novo=true}else c=clone(c);
       c.mods??=[];c.turmas??=[];
       if(l.modalidade&&!c.mods.some(m=>norm(m.nome)===norm(l.modalidade))){c.mods.push({id:uid(),nome:l.modalidade,min:minLoc(l)});nm++}
       const chave=f.id+'|'+l.id;
@@ -1835,11 +1906,12 @@ function render(){
   aplicarPend();
   const foco=document.activeElement?.id;
   if(S.perfil&&!PERFIS[S.perfil].areas.includes(S.area)){entrarPerfil(S.perfil,S.profId);return}
-  document.body.classList.toggle('landing',!S.perfil);document.body.className=document.body.className.replace(/\bp-\w+/g,'').trim()+(S.perfil?' p-'+S.perfil:'');
+  document.body.classList.toggle('landing',!S.perfil);document.body.dataset.area=S.area||'';document.body.className=document.body.className.replace(/\bp-\w+/g,'').trim()+(S.perfil?' p-'+S.perfil:'');
   const pm=S.perfil?PERFIS[S.perfil]:null,npd=pendentes().length;
-  $('#areas').innerHTML=pm&&pm.areas.length>1?pm.areas.map(k=>`<button class="${S.area===k?'pri':''}" data-a="area" data-v="${k}" aria-pressed="${S.area===k}">${AREAN[k]}${k==='apr'&&npd?` <span class="badge">${npd}</span>`:''}</button>`).join(''):'';
-  let nv=S.area==='tes'?NAVTES:S.area==='sec'?NAVSEC:S.area==='com'?NAVCOM:S.area==='rh'?NAVRH:[];
-  if(S.perfil==='sec'&&S.area==='sec')nv=nv.filter(x=>NAVSECR.includes(x[0]));
+  const verAreas=S.perfil==='adm'?pm.areas.filter(k=>['ini','ger'].includes(k)||k===S.area):pm?.areas||[];
+  const hic=S.perfil==='adm'?`<span class="hic"><button class="${S.area==='def'?'on':''}" data-a="area" data-v="def" title="Definições" aria-label="Definições">${ic('def',20)}</button><button class="${S.area==='apr'?'on':''}" data-a="area" data-v="apr" title="Aprovações" aria-label="Aprovações">${ic('check',20)}${npd?`<span class="badge">${npd}</span>`:''}</button></span>`:'';
+  $('#areas').innerHTML=pm&&pm.areas.length>1?verAreas.filter(k=>S.perfil!=='adm'||(k!=='def'&&k!=='apr')).map(k=>`<button class="${S.area===k?'pri':''}" data-a="area" data-v="${k}" aria-pressed="${S.area===k}">${AREAN[k]}${k==='apr'&&npd?` <span class="badge">${npd}</span>`:''}</button>`).join('')+hic:'';
+  let nv=S.area==='tes'?NAVTES:S.area==='sec'?NAVSEC:S.area==='ger'?NAVGER:S.area==='com'?NAVCOM:S.area==='rh'?NAVRH:[];
   if(S.area==='com'&&S.perfil==='com')nv=[...nv,['perfil','O meu perfil','user']];
   $('#nav').innerHTML=nv.map(([v,n,i])=>`<button data-a="ir" data-v="${v}" aria-current="${viewNav()===v}">${ic(i,18)}<span>${n}</span></button>`).join('');
   {let bn=$('#bnav');if(!bn){bn=document.createElement('div');bn.id='bnav';bn.setAttribute('role','navigation');bn.setAttribute('aria-label','Atalhos');document.body.appendChild(bn)}
@@ -1849,7 +1921,7 @@ function render(){
    bn.innerHTML=prim.map(([v,n,i])=>`<button data-a="ir" data-v="${v}" aria-current="${cur===v}">${ic(i,22)}<span>${n.replace(/ e /,' · ').split(' · ')[0]}</span></button>`).join('')+(nv.length>5?`<button data-a="menu" aria-label="Mais opções">${ic('lista',22)}<span>Mais</span></button>`:'')}
   $('#quem').innerHTML=pm?`<span class="small mut">${pm.n}${S.perfil==='prof'&&S.funcs[S.profId]?' · '+esc(S.funcs[S.profId].nome):''}</span>${S.travado?'':'<button data-a="trocar">Trocar perfil</button>'}${S.nuvem?'<button data-a="sairNuvem">Sair</button>':''}`:'';
   $('#logo').innerHTML=logoHTML('hlogo');
-  document.querySelector('header .marca small').textContent=S.perfil?{ini:'Companhia de Artes e Desportos',rh:'Recursos Humanos',sec:'Secretaria',tes:'Finanças',com:'Gestor Comercial',def:'Definições',apr:'Aprovações',prof:'O meu perfil'}[S.area]:'Companhia de Artes e Desportos';
+  document.querySelector('header .marca small').textContent=S.perfil?{ini:'Companhia de Artes e Desportos',ger:'Direção',rh:'Recursos Humanos',sec:'Secretaria · CAD Centro',tes:'Finanças',com:'Gestor Comercial',def:'Definições',apr:'Aprovações',prof:'O meu perfil'}[S.area]:'Companhia de Artes e Desportos';
   $('#banner').innerHTML=S.view==='inicio'&&bannerSrc()?`<img class="faixa" src="${bannerSrc()}" alt="">`:'';
   let h;
   if(!S.perfil){$('#app').classList.add('anim');$('#app').innerHTML=vEntrada();$('#banner').innerHTML='';return}
@@ -1859,17 +1931,19 @@ function render(){
   if(S.view==='melhor')h=vMelhor();
   if(S.view==='cand')h=vCand();
   if(S.view==='candidato')h=vCandidato();
-  if(S.view==='metas')h=vMetas();
+  if(S.view==='metas')h=vObjs();
   if(S.view==='reunioes')h=vReunioes();
   if(S.view==='reuniao')h=vReuniao();
   if(SECV.includes(S.view))h=vSec();
+  if(S.area==='ger'&&['sDom','sCentro','sColegios'].includes(S.view))h=backMod()+h;
   if(S.view==='painel')h=lista().length?vPainel():'<div class="card"><h2>Bem-vindo</h2><p>Ainda não há funcionários.</p><button class="pri" data-a="novoFunc">Adicionar funcionário</button></div>';
   if(S.view==='lista')h=`<div class="row between"><h2>Funcionários</h2><button class="pri" data-a="novoFunc">Adicionar funcionário</button></div><input type="search" id="q" aria-label="Pesquisar" placeholder="Pesquisar nome, função, modalidade ou instituição" value="${esc(S.q)}"><div class="grid" id="res">${vLista()}</div>`;
   if(S.view==='agenda'){const fs=S.agFunc&&S.funcs[S.agFunc]?[S.funcs[S.agFunc]]:lista();h=`<h2>${ic('agenda',28)} Agenda geral</h2>${vAgenda(fs,true)}`}
   if(S.view==='pag')h=`<h2>${ic('pag',28)} Pagamentos</h2>${tabelaPag(lista())}`;
-  if(S.view==='def')h=`<h2>${ic('def',28)} Definições</h2>${utilHTML()}<div class="card stack"><label>IRT: só descontar em serviços acima de <input type="number" min="0" id="irtMin" value="${+S.irtMin}"></label><label>Aulas a dar no mês (para descontar faltas a quem recebe por mês ou por aluno) <select id="divisor">${[['horario','Valor do mês ÷ aulas do horário nesse mês (recomendado)'],['22','Valor do mês ÷ 22'],['30','Valor do mês ÷ 30']].map(([v,n])=>`<option value="${v}" ${v===S.divisor?'selected':''}>${n}</option>`).join('')}</select></label><label>Moeda <select id="moeda">${['Kz','€','MT','R$','CVE','USD'].map(m=>`<option ${m===S.moeda?'selected':''}>${m}</option>`).join('')}</select></label>${secDefHTML()}${local?pastaHTML():''}${dl&&!S.nuvem?'<div><button data-a="backup">Descarregar cópia de segurança</button></div>':''}</div>${S.nuvem&&S.perfil==='adm'?copiaNuvemHTML():''}`;
+  if(S.view==='def')h=vDefs();
   {const kv=S.area+'|'+S.view+'|'+S.id+'|'+S.cid+'|'+S.aid;$('#app').classList.toggle('anim',kv!==S._kv);S._kv=kv}
   $('#app').innerHTML=h;rotular();carregarBlobs();
+  {const k=S.area+'|'+S.view,ap=$('#app');if(k!==S._k){S._k=k;ap.classList.add('vin');clearTimeout(S._vt);S._vt=setTimeout(()=>ap.classList.remove('vin'),360)}}
   if(foco){const e=document.getElementById(foco);if(e)e.focus({preventScroll:true})}
 }
 
@@ -2011,7 +2085,7 @@ function csv(){
 
 /* ---------- eventos ---------- */
 function doMes(fid,fn){const key=fid+'_'+S.mes.slice(0,4);const doc=clone(S.regs[key]||{func:fid,items:{}});delete doc.id;fn(doc);return write('registos',key,doc)}
-const config=(k,v)=>write('config','geral',{moeda:S.moeda,divisor:S.divisor,irtOn:S.irtOn,irtMin:S.irtMin,equip:S.equip,critCand:S.critCand,precos:S.precos,venc:S.venc,pecas:S.pecas,inscricao:S.inscricao,ocultar:S.ocultar,parc:S.parc,coresMod:S.coresMod,[k]:v});
+const config=(k,v)=>write('config','geral',{metaAnual:S.metaAnual,rhWhats:S.rhWhats,snapLucro:S.snapLucro,moeda:S.moeda,divisor:S.divisor,irtOn:S.irtOn,irtMin:S.irtMin,equip:S.equip,critCand:S.critCand,precos:S.precos,venc:S.venc,pecas:S.pecas,inscricao:S.inscricao,ocultar:S.ocultar,parc:S.parc,coresMod:S.coresMod,[k]:v});
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-a]');if(!b||!S.ready)return;
   const {a,id,v}=b.dataset,f=S.funcs[b.dataset.f||S.id];
@@ -2102,7 +2176,7 @@ document.addEventListener('click',e=>{
   if(a==='msgCand'){const c=S.cands[S.id],n=String(c.nome).split(' ')[0];whats(c.nome,c.telefone,{contacto:`Olá ${n}, recebemos a sua candidatura à CAD (Companhia de Artes e Desportos). Podemos falar?`,entrevista:`Olá ${n}, gostaríamos de o(a) convidar para uma entrevista na CAD no dia ____ às ____. Confirma a sua presença? — CAD`,aprovado:`Olá ${n}, parabéns! A sua candidatura à CAD foi aprovada. Entraremos em contacto com os próximos passos. — CAD`,livre:`Olá ${n}, `},'contacto')}
   if(a==='rmCrit'){const k=S.critCand[+b.dataset.i];confirmar(`Remover o critério “${k}”?`,()=>config('critCand',S.critCand.filter((_,i)=>i!==+b.dataset.i)))}
   if(a==='metaTab'){S.metaTab=v;render()}
-  if(a==='area'){S.area=v;S.view={ini:'inicio',sec:S.perfil==='sec'?'sDom':'sPainel',tes:'tResumo',com:'sColegios',rh:'painel',def:'def',apr:'apr',prof:'perfil'}[v];if(v==='prof')S.id=S.profId;S.colegio=false;if(v==='ini')document.body.classList.remove('menu');render();scrollTo(0,0)}
+  if(a==='area'){S.area=v;S.view={ini:'inicio',sec:'sCentro',ger:'dMod',tes:'tResumo',com:'cPainel',rh:'painel',def:'def',apr:'apr',prof:'perfil'}[v];if(v==='prof')S.id=S.profId;S.colegio=false;if(v==='ini')document.body.classList.remove('menu');render();scrollTo(0,0)}
   if(a==='sMesN'){S.sMes=somaMes(S.sMes,+b.dataset.n);render()}
   if(a==='sMesHoje'){S.sMes=hoje().slice(0,7);render()}
   if(a==='importRH')importarRH();
@@ -2110,7 +2184,7 @@ document.addEventListener('click',e=>{
   if(a==='gMet'){S.gMet=v;render()}
   if(a==='novoCli')formCli();
   if(a==='editCli')formCli(S.clientes[S.cid]);
-  if(a==='abrirCli'){S.area=com()?'com':'sec';S.view='sCliente';S.cid=id;S.cTab='dados';render();scrollTo(0,0)}
+  if(a==='abrirCli'){S.area=com()?'com':'ger';S.view='sCliente';S.cid=id;S.cTab='dados';render();scrollTo(0,0)}
   if(a==='cTab'){S.cTab=v;render()}
   if(a==='rmCli'){const c=S.clientes[S.cid];confirmar(`Eliminar o colégio ${c.nome} e os seus alunos?`,async()=>{await limparBlobs(c);for(const x of alunosDoCli(c.id))if(!await write('alunos',x.id,null))return false;S.view='sColegios';return write('clientes',c.id,null)})}
   if(a==='msgCli'){const c=S.clientes[S.cid];whats(c.contacto||c.nome,c.telefone,{recado:`Olá, fala a CAD (Companhia de Artes e Desportos). `,livre:`Olá, `},'recado')}
@@ -2138,7 +2212,7 @@ document.addEventListener('click',e=>{
   if(a==='rmTurma')confirmar('Remover esta turma?',()=>{const c=clone(cliDe(b));c.turmas=c.turmas.filter(t=>t.id!==id);return saveCli(c)});
   if(a==='novoAluno')formAluno(null,b.dataset.t,S.cid);
   if(a==='editAluno')formAluno(S.alunos[S.aid]);
-  if(a==='abrirAluno'){S.area=com()?'com':'sec';S.view='sAluno';S.aid=id;S.aTab='perfil';render();scrollTo(0,0)}
+  if(a==='abrirAluno'){S.area=com()?'com':(S.alunos[id]?.tipo==='centro'||S.perfil==='sec')?'sec':'ger';S.view='sAluno';S.aid=id;S.aTab='perfil';render();scrollTo(0,0)}
   if(a==='aTab'){S.aTab=v;render()}
   if(a==='rmAluno'){const x=S.alunos[S.aid];confirmar(`Eliminar ${x.nome}?`,()=>{S.view=x.tipo==='colegio'?'sCliente':x.tipo==='domicilio'?'sDom':'sCentro';return write('alunos',x.id,null)})}
   if(a==='msgAluno'){const x=S.alunos[S.aid],n=String(x.encarregado||x.nome).split(' ')[0];whats(x.encarregado||x.nome,x.telEnc||x.telefone,{recado:`Olá ${n}, fala a CAD. `,livre:`Olá ${n}, `},'recado')}
@@ -2149,8 +2223,18 @@ document.addEventListener('click',e=>{
   if(a==='pagar'){const m=b.dataset.m,e=S.clientes[id]||S.alunos[id];if(e){const val=e.tipo?valorAluno(e,m):valorCli(e,m);if(pagoDe(m,id))confirmar('Anular este pagamento?',async()=>{const c=pagoDe(m,id)?.comp,ok=await mudaPag(m,d=>{delete d.itens[id]});if(ok&&c)blobDel(c.id).catch(()=>{});return ok});else formPago(m,e,val)}}
   if(a==='cobrar'){const m=b.dataset.m,e=S.clientes[id]||S.alunos[id],val=e.tipo?valorAluno(e,m):valorCli(e,m),n=String(e.encarregado||e.contacto||e.nome).split(' ')[0];whats(e.nome,e.telEnc||e.telefone,{cobranca:`Olá ${n}, a CAD recorda que a mensalidade de ${MESES[+m.slice(5)-1]} (${money(val)}) ainda não foi regularizada. Pode confirmar o pagamento? Obrigado! — CAD`,livre:`Olá ${n}, `},'cobranca')}
   if(a==='rmCusto')mudaPag(S.sMes,d=>{d.custos=d.custos.filter(c=>c.id!==id)});
-  if(a==='relPag'){folha('Relatório de pagamentos · '+S.sMes,relatorioPagHTML(S.sMes),`pagamentos-secretaria-${S.sMes}.html`)}
+  if(a==='relPag'){folha('Relatório de pagamentos · '+S.sMes,(S.area==='sec'?relatorioCentroHTML:relatorioPagHTML)(S.sMes),`pagamentos-secretaria-${S.sMes}.html`)}
   if(a==='novoMat')formMat();
+  if(a==='novoVenda')formVenda();
+  if(a==='editVenda')formVenda(S.materiais[id]);
+  if(a==='vender')formVender(S.materiais[id]);
+  if(a==='dcV'){S.dcV=v;render()}
+  if(a==='dcNav'){const x=+b.dataset.n,vis=S.dcV||'sem',d=S.dcD||hoje();S.dcD=vis==='dia'?somaDias(d,x):vis==='sem'?somaDias(d,7*x):(()=>{const t=new Date(d.slice(0,7)+'-01T12:00:00');t.setMonth(t.getMonth()+x);return t.toISOString().slice(0,10)})();render()}
+  if(a==='dcHoje'){S.dcD=hoje();render()}
+  if(a==='dcDia'){S.dcD=b.dataset.d;S.dcV='dia';render();scrollTo(0,0)}
+  if(a==='dcF'){S.dcOff={...(S.dcOff||{}),[v]:!(S.dcOff||{})[v]};render()}
+  if(a==='gAno'){S.gAno=(+S.gAno||+hoje().slice(0,4))+ +b.dataset.n;render()}
+  if(a==='matTab'){S.matTab=v;render()}
   if(a==='editMat')formMat(S.materiais[id]);
   if(a==='rmMat')confirmar('Remover este material?',()=>write('materiais',id,null));
   if(a==='matQ'){const m=clone(S.materiais[id]);m.qtd=Math.max(0,(+m.qtd||0)+(+b.dataset.n));saveMat(m)}
@@ -2173,7 +2257,7 @@ document.addEventListener('click',e=>{
   if(a==='rmMeta')confirmar('Eliminar esta meta ou projecto?',()=>write('metas',id,null));
   if(a==='etapa'){const m=clone(S.metas[id]);const x=m.etapas.find(y=>y.id===b.dataset.e);x.feito=!x.feito;saveMeta(m)}
   if(a==='rmEtapa'){const m=clone(S.metas[id]);m.etapas=m.etapas.filter(y=>y.id!==b.dataset.e);saveMeta(m)}
-  if(a==='backup')guardarFicheiro(`cad-rh-${hoje()}.json`,JSON.stringify({moeda:S.moeda,funcionarios:S.funcs,registos:S.regs,avaliacoes:S.avals,fotos:S.fotos,equipamentos:S.equip,candidatos:S.cands,metas:S.metas,reunioes:S.reun,critCand:S.critCand,clientes:S.clientes,alunos:S.alunos,pagos:S.pagos,materiais:S.materiais,tes:S.tes,actividades:S.activs,precos:S.precos,venc:S.venc,pecas:S.pecas,inscricao:S.inscricao,ocultar:S.ocultar,parc:S.parc},null,1));
+  if(a==='backup')guardarFicheiro(`cad-rh-${hoje()}.json`,JSON.stringify({moeda:S.moeda,funcionarios:S.funcs,registos:S.regs,avaliacoes:S.avals,fotos:S.fotos,equipamentos:S.equip,candidatos:S.cands,metas:S.metas,objectivos:S.objs,metaAnual:S.metaAnual,rhWhats:S.rhWhats,snapLucro:S.snapLucro,reunioes:S.reun,critCand:S.critCand,clientes:S.clientes,alunos:S.alunos,pagos:S.pagos,materiais:S.materiais,tes:S.tes,actividades:S.activs,precos:S.precos,venc:S.venc,pecas:S.pecas,inscricao:S.inscricao,ocultar:S.ocultar,parc:S.parc},null,1));
 });
 document.addEventListener('submit',async e=>{
   const tipo=e.target.dataset.novo;
@@ -2223,6 +2307,7 @@ document.addEventListener('change',e=>{
   if(t.id==='candMod'){S.candMod=t.value;render()}
   if(t.id==='dData'&&t.value){S.dData=t.value===hoje()?'':t.value;render()}
   if(t.id==='moeda'||t.id==='divisor')config(t.id,t.value);
+  if(t.id==='rhWhats')config('rhWhats',t.value.trim()||'938121855');
   if(t.id==='irtMin')config('irtMin',Math.max(0,+t.value||0));
   if(t.id==='irtOn')config('irtOn',t.checked);
   if(t.dataset.irt){const f=clone(S.funcs[t.dataset.irt]);f.irt=t.checked;saveFunc(f)}
@@ -2234,6 +2319,267 @@ document.addEventListener('change',e=>{
   if(t.dataset.au){const [fid,lid]=t.dataset.au.split('|');const key=fid+'_'+S.mes.slice(0,4);const doc=clone(S.regs[key]||{func:fid,items:{}});delete doc.id;doc.aulas??={};
     if(t.value==='')delete doc.aulas[S.mes+'_'+lid];else doc.aulas[S.mes+'_'+lid]=Math.max(0,+t.value||0);write('registos',key,doc)}
 });
+
+/* =====================  OBJECTIVOS (calendário), PAINEL GC, GRÁFICOS, FUNCIONÁRIO  ===================== */
+const OCAT={centro:['Centro','#16a34a'],prof:['Professores','#0e9aa7'],rh:['RH','#2563eb'],dir:['Direção','#db2777'],sec:['Secretaria','#84cc16'],fin:['Finanças','#d9a400'],com:['Comercial','#f08a24']};
+const catsPerm=()=>({adm:Object.keys(OCAT),rh:['rh'],sec:['sec','centro'],fin:['fin'],com:['com'],prof:['prof']}[S.perfil]||[]);
+const catsVer=()=>S.perfil==='adm'||S.perfil==='rh'?Object.keys(OCAT):catsPerm();
+const aprovaObj=()=>S.perfil==='adm'||S.perfil==='rh';
+/* mensagens ao RH e "já cheguei": gravam-se directamente na ficha, sem pedido de aprovação */
+const rhNum=()=>S.rhWhats||'938121855';
+function waRH(f,l){
+  const n=waNum(rhNum());if(!n)return toast('O número do WhatsApp do RH não é válido. Corrija-o em Definições.');
+  const h=l?hd(l,diaSemana(hoje())):null,txt=`Olá Adilson (RH), aqui é ${f.nome}. `+(l?`Sobre a aula de hoje${h&&h.entrada?' ('+h.entrada+')':''} em ${l.instituicao||'—'}: `:'');
+  const a=document.createElement('a');a.href=`https://wa.me/${n}?text=${encodeURIComponent(txt)}`;a.target='_blank';a.rel='noopener';document.body.appendChild(a);a.click();a.remove();
+}
+const novoCol=()=>listaCli().filter(c=>c.criadoEm).sort((a,b)=>b.criadoEm.localeCompare(a.criadoEm))[0]||null;
+const gravaMsg=async(fid,m)=>{if(S.nuvem&&souPessoa()){try{await CADNUVEM.profMensagem(m);const f=S.funcs[fid];if(f)(f.msgs??=[]).push(m);return true}catch{toast('Não foi possível enviar. Tente outra vez.');return false}}const base=clone(S._raw[fid]||S.funcs[fid]),{id,...d}=base;(d.msgs??=[]).push(m);return write('funcionarios',fid,d)};
+const saveObj=o=>{const {id,...d}=o;return write('objectivos',id,d)};
+const objsVis=()=>Object.values(S.objs).filter(o=>catsVer().includes(o.cat)&&(S.perfil!=='prof'||o.func===S.profId)&&(!o.pend||aprovaObj()||o.func===S.profId)).sort((a,b)=>(a.data+(a.hora||'')).localeCompare(b.data+(b.hora||'')));
+function faltaObj(o){
+  if(o.estado==='sim')return ['Cumprido','ok'];if(o.estado==='nao')return ['Não cumprido','bad'];
+  const n=diasPara(o.data);
+  return n>0?[`Faltam ${n} dia${n>1?'s':''}`,'']:n===0?['É hoje','at']:[`Atrasado ${-n} dia${n<-1?'s':''}`,'bad'];
+}
+const pillO={ok:'ok',bad:'fa',at:'at','':''};
+function itemObj(o){
+  const f=o.func?S.funcs[o.func]:null,[t,tc]=faltaObj(o),ed=catsPerm().includes(o.cat)&&S.perfil!=='prof',own=S.perfil==='prof'&&o.pend;
+  const bt=o.pend&&aprovaObj()?`<button class="pri" data-a="oApr" data-id="${esc(o.id)}" data-v="1">Aprovar</button><button class="del" data-a="oApr" data-id="${esc(o.id)}" data-v="0">Recusar</button>`
+    :ed?`<button class="${o.estado==='sim'?'on':''}" aria-pressed="${o.estado==='sim'}" data-a="oEst" data-id="${esc(o.id)}" data-v="sim">Cumpriu</button><button class="${o.estado==='nao'?'off':''}" aria-pressed="${o.estado==='nao'}" data-a="oEst" data-id="${esc(o.id)}" data-v="nao">Não cumpriu</button><button data-a="oEdit" data-id="${esc(o.id)}">Editar</button><button class="del" data-a="oDel" data-id="${esc(o.id)}" aria-label="Remover objectivo">×</button>`
+    :own?`<button class="del" data-a="oDel" data-id="${esc(o.id)}" aria-label="Remover objectivo">×</button>`:'';
+  return `<div class="oitem${o.pend?' pend':''}" style="--c:${OCAT[o.cat]?OCAT[o.cat][1]:'#888'}"><div class="row between"><div class="oq">${f?avatar(f):''}<div><b>${esc(o.texto)}</b><div class="small mut">${dataPT(o.data)}${o.hora?' · '+esc(o.hora):''} · ${esc(OCAT[o.cat]?OCAT[o.cat][0]:'')}${f?' · '+esc(f.nome):''}</div></div></div><span class="pill ${pillO[tc]}">${t}</span></div>
+  ${o.desc?`<p class="small odesc">${esc(o.desc)}</p>`:''}${o.pend?'<span class="pill at">À espera de aprovação</span>':''}${bt?`<div class="row">${bt}</div>`:''}</div>`;
+}
+function vObjs(){
+  const hj=hoje(),seg=S.oSem||segundaDe(hj),dias=[...Array(7)].map((_,i)=>somaDias(seg,i)),all=objsVis().filter(o=>!S.oCat||o.cat===S.oCat),sel=S.oDia&&dias.includes(S.oDia)?S.oDia:'',cats=catsVer(),pode=catsPerm().length>0;
+  const cel=(d,i)=>{const l=all.filter(o=>o.data===d);return `<button class="oday${d===hj?' hoje':''}${d===sel?' sel':''}" data-a="oDia" data-d="${d}" aria-pressed="${d===sel}" aria-label="${DIAS[i]} ${dataPT(d)}, ${l.length} objectivo(s)"><small>${DIAS[i].slice(0,3)}</small><b>${+d.slice(8)}</b><span class="odots">${l.slice(0,4).map(o=>`<i style="background:${OCAT[o.cat]?OCAT[o.cat][1]:'#888'}${o.pend?';opacity:.4':''}"></i>`).join('')}</span>${l.length?`<em>${l.length}</em>`:''}</button>`};
+  const lista=sel?all.filter(o=>o.data===sel):all.filter(o=>dias.includes(o.data));
+  const atras=all.filter(o=>!o.pend&&!o.estado&&o.data<hj).length;
+  return `<div class="row between"><h2>${ic('meta',28)} Objectivos</h2>${pode?`<button class="pri" data-a="oNovo" data-d="${sel||''}">${ic('mais',16)} Objectivo</button>`:''}</div>
+  <div class="row filtros"><button class="fch ${S.oCat?'':'on'}" style="--c:#6d4bd1" data-a="oCat" data-v=""><i></i>Todos</button>${cats.map(k=>`<button class="fch ${S.oCat===k?'on':''}" style="--c:${OCAT[k][1]}" data-a="oCat" data-v="${k}" aria-pressed="${S.oCat===k}"><i></i>${OCAT[k][0]}</button>`).join('')}</div>
+  <div class="row dianav"><button data-a="oSem" data-n="-1" aria-label="Semana anterior">${ic('esq',16)}</button><strong class="aglabel">${dataPT(dias[0]).slice(0,5)} – ${dataPT(dias[6]).slice(0,5)}</strong><button data-a="oSem" data-n="1" aria-label="Semana seguinte">${ic('dir',16)}</button><button data-a="oHoje">Hoje</button></div>
+  <div class="ocal">${dias.map(cel).join('')}</div>
+  <p class="small mut">${pode?'Toque num dia para ver os objectivos desse dia e adicionar um novo.':'Toque num dia para ver os objectivos.'}${atras?` <b class="bad">${atras} por marcar (já passaram).</b>`:''}</p>
+  <h3>${sel?`${DIAS[dias.indexOf(sel)]}, ${dataPT(sel)}`:'Objectivos da semana'}</h3>
+  <div class="stack">${lista.map(itemObj).join('')||`<div class="card"><p class="mut">Nenhum objectivo ${sel?'neste dia':'nesta semana'}.</p>${pode?`<button class="pri" data-a="oNovo" data-d="${sel||''}">${ic('mais',16)} Adicionar objectivo</button>`:''}</div>`}</div>`;
+}
+function formObj(o,d){
+  const cats=catsPerm(),prof=S.perfil==='prof',fs=lista().filter(f=>f.estado!=='Inactivo');
+  abrir(o?'Editar objectivo':'Novo objectivo',
+    (prof?'':sel('cat','Categoria',o?.cat||cats[0],Object.fromEntries(cats.map(k=>[k,OCAT[k][0]]))))+
+    (prof?'':sel('func','Funcionário (opcional)',o?.func||'',{'':'— ninguém em especial —',...Object.fromEntries(fs.map(f=>[f.id,f.nome]))}))+
+    campo('data','Dia',o?.data||d||hoje(),'type="date" required')+campo('hora','Hora (opcional)',o?.hora,'type="time"')+
+    `<label class="full">Objectivo<input name="texto" value="${esc(o?.texto)}" required placeholder="Ex.: Fechar 2 colégios novos"></label><label class="full">Descrição<textarea name="desc" rows="3">${esc(o?.desc)}</textarea></label>`+(prof?'<p class="small mut full">O objectivo fica à espera de aprovação do RH ou da Administração.</p>':''),
+    v=>{if(!String(v.texto||'').trim()){$('#erro').textContent='Escreva o objectivo.';return false}
+      const n={...(o?clone(o):{id:uid(),estado:''}),cat:prof?'prof':v.cat,func:prof?S.profId:(v.func||''),data:v.data,hora:v.hora||'',texto:v.texto.trim(),desc:v.desc||''};
+      if(prof&&!o&&!S.nuvem)n.pend=true;return saveObj(n)});
+}
+/* ---- notas automáticas: objectivos cumpridos + faltas ---- */
+function notaSemana(f,seg){
+  const fim=somaDias(seg,6),os=Object.values(S.objs).filter(o=>o.func===f.id&&!o.pend&&o.estado&&o.data>=seg&&o.data<=fim),rs=regsDe(f.id).filter(r=>r.data>=seg&&r.data<=fim),feitos=os.filter(o=>o.estado==='sim').length,as=assiduidade(rs),ob=os.length?feitos/os.length*20:null;
+  return {geral:os.length||rs.length?(ob!=null?(ob*60+as*40)/100:as):null,feitos,total:os.length,assid:as,faltas:rs.filter(r=>r.estado==='falta'||r.estado==='justificada').length};
+}
+/* ---- gráficos ---- */
+const PAL=['#6d4bd1','#3b82f6','#16a34a','#f59e0b','#db2777','#0891b2','#8b5cf6','#ef4444','#84cc16','#d9a400','#0e9aa7','#f08a24'];
+function pizza(titulo,sub,fat){
+  const tot=fat.reduce((t,x)=>t+x.v,0);
+  if(!tot)return `<div class="card grafc"><h3>${titulo}</h3><p class="small mut">${sub}</p><p class="mut">Ainda não há dados.</p></div>`;
+  const R=80,cx=90,cy=90;let ang=-Math.PI/2;
+  const sl=fat.map((x,i)=>({...x,c:PAL[i%12]})).filter(x=>x.v>0),P=sl.map(x=>{
+    if(sl.length===1)return `<circle cx="${cx}" cy="${cy}" r="${R}" fill="${x.c}"><title>${esc(x.n)}: ${x.v}</title></circle>`;
+    const a2=ang+x.v/tot*2*Math.PI,p=(a)=>`${cx+R*Math.cos(a)} ${cy+R*Math.sin(a)}`,d=`M${cx} ${cy} L${p(ang)} A${R} ${R} 0 ${a2-ang>Math.PI?1:0} 1 ${p(a2)} Z`;ang=a2;
+    return `<path d="${d}" fill="${x.c}" stroke="var(--card,#fff)" stroke-width="2"><title>${esc(x.n)}: ${x.v}</title></path>`}).join('');
+  return `<div class="card grafc"><h3>${titulo}</h3><p class="small mut">${sub}</p><div class="pizza"><svg viewBox="0 0 180 180" role="img" aria-label="${esc(titulo)}">${P}</svg><div class="legenda">${sl.map(x=>`<span class="modtag"><i style="background:${x.c}"></i>${esc(x.n)} · ${x.v} (${Math.round(x.v/tot*100)}%)</span>`).join('')}</div></div></div>`;
+}
+function linha(titulo,sub,labels,series,fmt,meta){
+  fmt=fmt||(v=>v);const W=640,H=200,pl=46,pb=24,pt=12,n=labels.length,st=(W-pl-12)/Math.max(1,n-1);
+  const vs=series.flatMap(s=>s.v).concat(meta!=null?[meta]:[]),nice=m=>{if(m<=0)return 1;const p=Math.pow(10,Math.floor(Math.log10(m))),f=m/p;return (f<=1?1:f<=2?2:f<=5?5:10)*p};
+  const top=nice(Math.max(1,...vs)),bot=Math.min(0,...vs)<0?-nice(-Math.min(0,...vs)):0,y=v=>pt+(H-pt-pb)*(1-(v-bot)/(top-bot)),x=i=>pl+i*st;
+  const gr=(bot<0?[bot,0,top]:top<4?[0,top]:[0,top/2,top]).map(v=>`<line x1="${pl}" x2="${W-6}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${pl-6}" y="${y(v)+4}" text-anchor="end" font-size="10" fill="var(--mut)">${fmt(Math.round(v))}</text>`).join('');
+  const lb=labels.map((l,i)=>`<text x="${x(i)}" y="${H-8}" text-anchor="middle" font-size="10" fill="var(--mut)">${esc(l)}</text>`).join('');
+  const ln=series.map(s=>`<polyline fill="none" stroke="${s.c}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" points="${s.v.map((v,i)=>x(i)+','+y(v)).join(' ')}"/>${s.v.map((v,i)=>`<circle cx="${x(i)}" cy="${y(v)}" r="3.5" fill="${s.c}"><title>${esc(labels[i])} · ${esc(s.n)}: ${esc(String(fmt(v)))}</title></circle>`).join('')}`).join('');
+  const mt=meta!=null?`<line x1="${pl}" x2="${W-6}" y1="${y(meta)}" y2="${y(meta)}" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="6 4"/><text x="${W-8}" y="${y(meta)-5}" text-anchor="end" font-size="10" fill="#ef4444">Meta ${meta}</text>`:'';
+  return `<div class="card grafc"><h3>${titulo}</h3><p class="small mut">${sub}</p><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(titulo)}" style="width:100%;height:auto">${gr}${mt}${ln}${lb}</svg>${series.length>1?`<div class="legenda">${series.map(s=>`<span class="modtag"><i style="background:${s.c}"></i>${esc(s.n)}</span>`).join('')}</div>`:''}</div>`;
+}
+const k1=v=>Math.abs(v)>=1000?Math.round(v/1000)+'k':v;
+/* ---- painel do Gestor Comercial ---- */
+function vCPainel(){
+  const hj=hoje(),ano=+hj.slice(0,4),mi=+hj.slice(5,7),cs=listaCli().filter(c=>c.estado!=='Inactivo'),fech=cs.filter(c=>(c.fase||'Parceria fechada')==='Parceria fechada');
+  const ma=S.metaAnual&&+S.metaAnual.ano===ano?+S.metaAnual.alvo||0:0,tem=fech.length,falta=Math.max(0,ma-tem),pct=ma?Math.min(100,Math.round(tem/ma*100)):0;
+  const acum=MESES.slice(0,mi).map((_,i)=>{const fim=`${ano}-${String(i+1).padStart(2,'0')}-31`;return fech.filter(c=>!c.inicio||c.inicio<=fim).length});
+  const nf2=f=>cs.filter(c=>(c.fase||'Parceria fechada')===f).length,prox=objsVis().filter(o=>!o.pend&&!o.estado&&o.data>=hj).slice(0,3);
+  return `<div class="row between"><h2>${ic('painel',28)} Painel comercial</h2><button class="pri" data-a="cMeta">${ic('meta',16)} ${ma?'Mudar meta anual':'Definir meta anual'}</button></div>
+  <div class="stats">${stat('Colégios parceiros',tem,'escola')}${stat('Meta de '+ano,ma||'—','meta')}${stat('Faltam',ma?falta:'—','alert')}${stat('Em negociação',nf2('Prospecção')+nf2('Em negociação')+nf2('Aula experimental'),'lista')}</div>
+  ${ma?`<div class="card"><div class="row between"><b>${tem} de ${ma} parceiros</b><span class="pill ${tem>=ma?'ok':'at'}">${tem>=ma?'Meta atingida':pct+'%'}</span></div><div class="bt" style="margin-top:8px"><i style="width:${pct}%"></i></div></div>`:`<div class="note">Ainda não definiu a meta anual. Carregue em <b>Definir meta anual</b> e escreva quantos parceiros quer ter até ao fim do ano.</div>`}
+  <div class="grafs">${linha('Parceiros ao longo do ano','Sobe sempre que fecha uma parceria',MESES.map(m=>m.slice(0,3)),[{n:'Parceiros',c:'#f08a24',v:acum}],v=>v,ma||null)}</div>
+  <div class="card"><h3>Objectivos próximos</h3>${prox.map(itemObj).join('')||'<p class="mut">Sem objectivos marcados.</p>'}<div class="row"><button data-a="ir" data-v="oCal">Abrir o calendário de objectivos</button><button data-a="ir" data-v="sColegios">Ver colégios</button></div></div>`;
+}
+function formMetaAnual(){
+  const ano=+hoje().slice(0,4),ma=S.metaAnual&&+S.metaAnual.ano===ano?S.metaAnual.alvo:'';
+  abrir('Meta anual de parcerias',campo('alvo',`Quantos parceiros quer ter até ao fim de ${ano}?`,ma,'type="number" min="1" step="1" required'),async v=>{const m={ano,alvo:Math.max(1,Math.round(+v.alvo)||1)};if(S.nuvem&&souPessoa()){try{await CADNUVEM.metaAnual(m.ano,m.alvo);S.metaAnual=m;render();return true}catch{toast('Não foi possível guardar a meta.');return false}}return config('metaAnual',m)});
+}
+/* ---- painel do funcionário ---- */
+function tHoje(f){
+  const hj=hoje(),mes=hj.slice(0,7),aulas=itensAg([f],hj).filter(i=>i.k==='aula'),n=notas(f,mes),t=total(f,mes,'final'),seg=segundaDe(hj),ns=notaSemana(f,seg),ms=(f.msgs||[]),cheg=ms.filter(m=>m.tipo==='chegou'&&m.data.slice(0,10)===hj);
+  const desc=regsDe(f.id).filter(r=>r.data.startsWith(mes)&&desconta(r)).length,sem=objsVis().filter(o=>o.func===f.id&&o.data>=seg&&o.data<=somaDias(seg,6));
+  return `<div class="card"><h3>${ic('agenda',20)} Aulas de hoje · ${diaSemana(hj)}, ${dataPT(hj)}</h3>${aulas.map(i=>{const l=i.l,v=cent(calc(f,l,mes,'final').valorAula||0),ja=cheg.find(m=>m.local===l.id);
+    return `<div class="obj"><div><b>${esc(i.ini||'—')}${i.fim?'–'+esc(i.fim):''} · ${esc(i.tit)}</b><div class="small mut">${[l.funcao,l.modalidade].filter(Boolean).map(esc).join(' · ')}</div><div class="small ${v?'bad':'mut'}">${v?`Se faltar hoje: − ${money(v)}`:'Valor por aula não definido'}</div></div><div class="row">${ja?`<span class="pill ok">Chegou às ${esc(new Date(ja.data).toTimeString().slice(0,5))}</span>`:`<button class="pri" data-a="cheguei" data-id="${esc(l.id)}">${ic('check',15)} Já cheguei</button>`}<button data-a="waRH" data-id="${esc(l.id)}">${ic('whats',15)} Mensagem ao RH</button></div></div>`}).join('')||'<p class="mut">Hoje não tem aulas.</p>'}</div>
+  <div class="stats">${stat('Faltas este mês',n.faltas,'alert')}${stat('Faltas a descontar',desc,'alert')}${stat('Desconto do mês',oculto(money(t.desc)),'pag')}${stat('Nota da semana',ns.geral==null?'—':nf(ns.geral)+' / 20','melhor')}</div>
+  <div class="card"><h3>${ic('melhor',20)} Nota semanal</h3><p class="small mut">Calculada sozinha: 60% pelos objectivos cumpridos e 40% pelas faltas.</p><p>Objectivos cumpridos: <b>${ns.total?`${ns.feitos} de ${ns.total}`:'—'}</b> · Faltas na semana: <b>${ns.faltas}</b> · Nota: <b>${ns.geral==null?'sem dados ainda':nf(ns.geral)+' / 20 · '+classif(ns.geral)}</b></p></div>
+  <div class="card"><div class="row between"><h3>${ic('meta',20)} Objectivos desta semana</h3><button class="pri" data-a="oNovo">${ic('mais',16)} O meu objectivo</button></div><div class="stack">${sem.map(itemObj).join('')||'<p class="mut">Ainda não há objectivos esta semana.</p>'}</div></div>
+  <div class="card"><div class="row between"><h3>${ic('whats',20)} Mensagens para o RH</h3><div class="row"><button data-a="waRH" data-id="">${ic('whats',15)} WhatsApp do RH</button><button data-a="msgRH">Nota interna</button></div></div>${ms.filter(m=>m.tipo==='msg').slice(-4).reverse().map(m=>`<div class="obj"><div><div class="small mut">${dataPT(m.data.slice(0,10))} ${esc(new Date(m.data).toTimeString().slice(0,5))}${m.lida?' · visto pelo RH':''}</div>${esc(m.txt)}</div></div>`).join('')||'<p class="mut">Ainda não enviou mensagens.</p>'}</div>`;
+}
+function msgsPainel(){
+  const l=lista().flatMap(f=>(f.msgs||[]).filter(m=>!m.lida).map(m=>({f,m}))).sort((a,b)=>b.m.data.localeCompare(a.m.data)).slice(0,10);
+  if(!l.length)return '';
+  return `<section class="card stack"><h3>${ic('whats',20)} Mensagens e chegadas</h3>${l.map(({f,m})=>`<div class="obj"><div class="oq">${avatar(f)}<div><b>${esc(f.nome)}</b> <span class="small mut">${dataPT(m.data.slice(0,10))} ${esc(new Date(m.data).toTimeString().slice(0,5))}</span><div>${m.tipo==='chegou'?`Já chegou · ${esc(m.txt||'')}`:esc(m.txt)}</div></div></div><button data-a="msgLida" data-f="${esc(f.id)}" data-id="${esc(m.id)}">Visto</button></div>`).join('')}</section>`;
+}
+function objectivosPainel(){
+  const hj=hoje(),O=Object.values(S.objs),pend=O.filter(o=>o.pend),prox=O.filter(o=>!o.pend&&!o.estado&&o.data>=hj).sort((a,b)=>a.data.localeCompare(b.data)).slice(0,4),atr=O.filter(o=>!o.pend&&!o.estado&&o.data<hj).length;
+  if(!pend.length&&!prox.length&&!atr)return '';
+  return `<section class="stack"><div class="row between"><h3>${ic('meta',20)} Objectivos</h3><button data-a="ir" data-v="metas">Abrir calendário</button></div>${atr?`<div class="note"><b>${ic('alert',16)} ${atr} objectivo(s) passaram e ainda não foram marcados.</b></div>`:''}${pend.map(itemObj).join('')}${prox.map(itemObj).join('')}</section>`;
+}
+/* ---- Definições por separadores ---- */
+function vDefs(){
+  const t0=S.defTab||'geral',tabs=[['geral','Geral'],['visual','Aparência'],['centro','Secretaria'],['dados','Dados e cópias']];if(S.nuvem&&S.perfil==='adm')tabs.push(['util','Utilizadores']);
+  const t=tabs.some(x=>x[0]===t0)?t0:'geral';
+  const corpo={
+    geral:()=>`<div class="card stack"><label>IRT: só descontar em serviços acima de <input type="number" min="0" id="irtMin" value="${+S.irtMin}"></label><label>Aulas a dar no mês (para descontar faltas a quem recebe por mês ou por aluno) <select id="divisor">${[['horario','Valor do mês ÷ aulas do horário nesse mês (recomendado)'],['22','Valor do mês ÷ 22'],['30','Valor do mês ÷ 30']].map(([v,n])=>`<option value="${v}" ${v===S.divisor?'selected':''}>${n}</option>`).join('')}</select></label><label>Moeda <select id="moeda">${['Kz','€','MT','R$','CVE','USD'].map(m=>`<option ${m===S.moeda?'selected':''}>${m}</option>`).join('')}</select></label><label>WhatsApp do RH (os funcionários enviam mensagens para este número) <input type="tel" id="rhWhats" value="${esc(S.rhWhats||'938121855')}"></label></div>`,
+    visual:()=>marcaDefHTML()+coresDefHTML(),
+    centro:()=>centroDefHTML(),
+    dados:()=>`<div class="card stack"><h3>Dados e cópias de segurança</h3>${local?pastaHTML():''}${dl&&!S.nuvem?'<div><button data-a="backup">Descarregar cópia de segurança</button></div>':''}</div>${S.nuvem&&S.perfil==='adm'?copiaNuvemHTML():''}`,
+    util:()=>utilHTML()}[t]();
+  return `<h2>${ic('def',28)} Definições</h2><div class="row deftabs">${tabs.map(([k,n])=>`<button class="${t===k?'pri':''}" data-a="defTab" data-v="${k}" aria-pressed="${t===k}">${n}</button>`).join('')}</div>${corpo}`;
+}
+/* ---- Pagamentos da Secretaria (só Centro) ---- */
+const alCentro=e=>{const a=listaAl().find(x=>norm(x.nome)===norm(e.destino||e.nome||''));return !a||a.tipo==='centro'};
+const tesCentro=mes=>({TI:tesMes(mes,'inscricao').filter(e=>e.al!=='domicilio'),TU:tesMes(mes,'uniforme').filter(alCentro),TE:tesMes(mes,'evento').filter(e=>e.al==='centro'),TM:tesMes(mes,'material')});
+function vSPag(){
+  if(S.area!=='sec')return vSPagMens();
+  const t=S.pgTab||'mens',tabs=[['mens','Mensalidades'],['insc','Inscrições'],['mat','Materiais'],['outros','Outros lucros']];
+  const bar=`<div class="row deftabs">${tabs.map(([k,n])=>`<button class="${t===k?'pri':''}" data-a="pgTab" data-v="${k}" aria-pressed="${t===k}">${n}</button>`).join('')}</div>`;
+  if(t==='mens')return vSPagMens(bar);
+  const mes=S.sMes,{TI,TU,TE,TM}=tesCentro(mes),sm=(l,f)=>somaT(l,f),nota='<p class="small mut">Tudo o que registar aqui entra automaticamente nas Finanças.</p>';
+  const head=(tit,btn)=>`<div class="row between"><h2>${ic('pag',28)} Pagamentos do Centro</h2><button data-a="relPag">${ic('file',16)} Relatório</button></div>${bar}${mesNav()}<div class="row between"><h3>${tit}</h3>${btn}</div>${nota}`;
+  const tb=(cab,linhas)=>`<div class="scroll"><table><tr>${cab.map(c=>`<th${/^(Valor|Total|Preço|Entrou|Custou|Lucro)/.test(c)?' class="n"':''}>${c}</th>`).join('')}<th></th></tr>${linhas||`<tr><td colspan="${cab.length+1}" class="mut">Nada registado neste mês.</td></tr>`}</table></div>`;
+  if(t==='insc'){const tot=sm(TI,e=>+e.valor||0);
+    return head('Inscrições',`<button class="pri" data-a="novaInsc">${ic('mais',16)} Nova inscrição</button>`)+`<div class="stats">${stat('Inscrições',TI.length,'user')}${stat('Recebido',oculto(money(tot)),'check')}</div>`+tb(['Data','Aluno','Turma','Valor'],TI.map(e=>`<tr><td>${dataPT(e.data)}</td><td>${esc(e.nome)}</td><td>${esc(e.turma||'—')}</td><td class="n">${oculto(money(e.valor))}</td>${acT(e)}</tr>`).join(''))}
+  if(t==='mat'){const tv=sm(TU,e=>(+e.qtd||0)*(+e.preco||0)),tc=sm(TM,e=>+e.valor||0);
+    return head('Materiais',`<div class="row"><button class="pri" data-a="novaVendaMat">${ic('mais',16)} Venda a aluno</button><button data-a="novaCompraMat">${ic('mais',16)} Compra da CAD</button></div>`)+`<div class="stats">${stat('Vendido a alunos',oculto(money(tv)),'check')}${stat('Comprado pela CAD',oculto(money(tc)),'caixa')}</div><h4>Comprado pelos alunos (entra)</h4>`+tb(['Data','Peça','Qtd','Preço','Total','Aluno'],TU.map(e=>`<tr><td>${dataPT(e.data)}</td><td>${esc(e.peca)}</td><td>${+e.qtd||0}</td><td class="n">${oculto(money(e.preco))}</td><td class="n">${oculto(money((+e.qtd||0)*(+e.preco||0)))}</td><td>${esc(e.destino||'—')}</td>${acT(e)}</tr>`).join(''))+`<h4>Comprado pela CAD (sai)</h4>`+tb(['Data','O que','Qtd','Valor'],TM.map(e=>`<tr><td>${dataPT(e.data)}</td><td>${esc(e.desc)}</td><td>${+e.qtd||0}</td><td class="n">${oculto(money(e.valor))}</td>${acT(e)}</tr>`).join(''))}
+  const rec=sm(TE,e=>+e.receita||0),cus=sm(TE,e=>+e.custo||0);
+  return head('Outros lucros',`<button class="pri" data-a="novoOutro">${ic('mais',16)} Novo lucro</button>`)+`<p class="small mut">Eventos, aulas extra, doações e outras entradas do Centro.</p><div class="stats">${stat('Entrou',oculto(money(rec)),'check')}${stat('Custou',oculto(money(cus)),'alert')}${stat('Lucro',oculto(money(cent(rec-cus))),'pag')}</div>`+tb(['Data','Origem','Entrou','Custou','Lucro'],TE.map(e=>`<tr><td>${dataPT(e.data)}</td><td>${esc(e.nome)}</td><td class="n">${oculto(money(e.receita))}</td><td class="n">${oculto(money(e.custo))}</td><td class="n">${oculto(money(cent((+e.receita||0)-(+e.custo||0))))}</td>${acT(e)}</tr>`).join(''));
+}
+function relatorioCentroHTML(mes){
+  const r=resumoMes(mes),[a,m]=mes.split('-'),P=parc(),{TI,TU,TE}=tesCentro(mes);
+  const vi=somaT(TI,e=>+e.valor||0),vu=somaT(TU,e=>(+e.qtd||0)*(+e.preco||0)),cu=somaT(TU,e=>(+e.qtd||0)*(+e.custo||0)),ve=somaT(TE,e=>+e.receita||0),ce=somaT(TE,e=>+e.custo||0),men=r.G.centro.rec,prev=r.G.centro.prev;
+  const ent=cent(men+vi+vu+ve),cus=cent(r.salCentro+cu+ce+r.parc),atr=r.L.filter(x=>x.tipo==='centro'&&!pagoDe(mes,x.id)&&estadoPag(mes,x.e)==='atraso');
+  const L=(n,v,c)=>`<tr class="i1"><td>${n}</td><td class="n${c?' bad':''}">${c?'− ':''}${money(v)}</td></tr>`;
+  return folhaHTML(`<div class="faixa"></div><div class="topo"><h1><small>Relatório do Centro</small>CAD · Secretaria</h1><div class="nr">${MESES[+m-1]} de ${a}<b>Lucro: ${money(cent(ent-cus))}</b>Emitido em ${dataPT(hoje())}</div></div>
+  <table><tr class="sec"><td colspan="2">Entradas do Centro</td></tr>${L('Mensalidades recebidas (previsto '+money(prev)+')',men)}${L('Inscrições ('+TI.length+')',vi)}${L('Venda de materiais',vu)}${L('Outros lucros',ve)}<tr class="sub"><td>Total de entradas</td><td class="n">${money(ent)}</td></tr>
+  <tr class="sec"><td colspan="2">Custos do Centro</td></tr>${L('Salários dos professores do Centro',r.salCentro,1)}${L('Custo do material vendido',cu,1)}${L('Custo dos outros lucros',ce,1)}${L(esc(P.nome)+' · '+nf(+P.pct||0)+'%',r.parc,1)}<tr class="sub"><td>Total de custos</td><td class="n">${money(cus)}</td></tr>
+  <tr class="res"><td>Resultado do mês (lucro do Centro)</td><td class="n">${money(cent(ent-cus))}</td></tr></table>
+  ${atr.length?`<h3>Mensalidades em atraso</h3><table>${atr.map(x=>`<tr class="i1"><td>${esc(x.nome)}</td><td class="n">${money(x.valor)}</td></tr>`).join('')}</table>`:''}`);
+}
+/* ---- acções ---- */
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-a]');if(!b||!S.ready)return;
+  const {a,id,v}=b.dataset,hj=hoje();
+  if(a==='glow'){b.classList.remove('go');void b.offsetWidth;b.classList.add('go')}
+  if(a==='modAbrir'){S.view=v;render();scrollTo(0,0)}
+  if(a==='novoAlUni')escolherNovoAluno();
+  if(a==='naEsc'){$('#dlg').close();if(v==='colegio')formCli();else formAluno(null,v)}
+  if(a==='waRH'){const f=S.funcs[S.profId];if(f)waRH(f,id?(f.locais||[]).find(x=>x.id===id):null)}
+  if(a==='oSem'){S.oSem=somaDias(S.oSem||segundaDe(hj),7*(+b.dataset.n));S.oDia='';render()}
+  if(a==='oHoje'){S.oSem='';S.oDia=hj;render()}
+  if(a==='oDia'){S.oDia=S.oDia===b.dataset.d?'':b.dataset.d;render()}
+  if(a==='oCat'){S.oCat=v;render()}
+  if(a==='oNovo')formObj(null,b.dataset.d||'');
+  if(a==='oEdit'){const o=S.objs[id];if(o)formObj(o)}
+  if(a==='oEst'){const o=S.objs[id];if(o){const n=clone(o);n.estado=n.estado===v?'':v;saveObj(n)}}
+  if(a==='oDel')confirmar('Remover este objectivo?',()=>write('objectivos',id,null));
+  if(a==='oApr'){const o=S.objs[id];if(o){if(v==='1'){const n=clone(o);delete n.pend;saveObj(n)}else confirmar('Recusar e apagar este objectivo?',()=>write('objectivos',id,null))}}
+  if(a==='cMeta')formMetaAnual();
+  if(a==='defTab'){S.defTab=v;render()}
+  if(a==='pgTab'){S.pgTab=v;render()}
+  if(a==='novaInsc')formInscricao();
+  if(a==='novaVendaMat')formUniforme();
+  if(a==='novaCompraMat')formCompra();
+  if(a==='novoOutro')formEvento();
+  if(a==='msgRH'){const f=S.funcs[S.profId];if(f)abrir('Mensagem para o RH',`<label class="full">Mensagem<textarea name="txt" rows="4" required placeholder="Ex.: Vou chegar 15 minutos atrasado."></textarea></label>`,v2=>{if(!String(v2.txt||'').trim()){$('#erro').textContent='Escreva a mensagem.';return false}return gravaMsg(S.profId,{id:uid(),data:new Date().toISOString(),tipo:'msg',txt:v2.txt.trim()})},'Enviar')}
+  if(a==='cheguei'){const f=S.funcs[S.profId],l=(f?.locais||[]).find(x=>x.id===id);if(f&&l){gravaMsg(S.profId,{id:uid(),data:new Date().toISOString(),tipo:'chegou',local:l.id,txt:l.instituicao||''}).then(()=>toast('O RH foi avisado de que já chegou.'))}}
+  if(a==='msgLida'){const f=S.funcs[b.dataset.f];if(f){const n=clone(f);const m=(n.msgs||[]).find(x=>x.id===id);if(m){m.lida=true;saveFunc(n)}}}
+});
+
+/* =====================  DIREÇÃO: lucro por modalidade, crescimento, modalidades  ===================== */
+const segAtual=()=>segundaDe(hoje());
+function lucrosMod(r){
+  return {dom:cent(r.G.domicilio.rec+(r.ins-r.insCentro)-r.salOutros),col:cent(r.G.colegio.rec-r.salCol),cen:cent(r.G.centro.rec+r.insCentro+r.uniR+r.evR-r.uniC-r.evC-r.mat-r.salCentro-r.parc),ger:cent(r.lucro)};
+}
+function snapBase(){const s=S.snapLucro;if(!s||s.mes!==hoje().slice(0,7))return null;return s.sem===segAtual()?s.base:s.last}
+function snapGuardar(cur){
+  if(S.nuvem&&S.perfil!=='adm')return;
+  const s=S.snapLucro,mes=hoje().slice(0,7),sem=segAtual();let n;
+  if(!s||s.mes!==mes)n={mes,sem,base:cur,last:cur};
+  else if(s.sem!==sem)n={mes,sem,base:s.last,last:cur};
+  else if(JSON.stringify(s.last)!==JSON.stringify(cur))n={...s,last:cur};
+  else return;
+  config('snapLucro',n);
+}
+const dirCor=(a,b)=>b==null?'eq':Math.round(a)>Math.round(b)?'up':Math.round(a)<Math.round(b)?'dn':'eq';
+const SETA={up:'▲',eq:'■',dn:'▼'};
+function dif(v,base,fmt){
+  const k=dirCor(v,base),d=base==null?0:Math.round(v-base);
+  return `<span class="vd ${k}">${SETA[k]} ${k==='eq'?'igual':(d>0?'+':'−')+fmt(Math.abs(d))}</span>`;
+}
+function pizzaLucro(r){
+  const mes=hoje().slice(0,7),tit=`Lucro por modalidade`;
+  if(!ver())return `<div class="card grafc"><h3>${tit}</h3><p class="mut">Os valores estão ocultos.</p></div>`;
+  const v=lucrosMod(r),base=snapBase(),M=[['col','Colégios','escola',CATS.col[1]],['dom','Ao domicílio','casa',CATS.dom[1]],['cen','Alunos da CAD (Centro)','estrela',CATS.cen[1]]];
+  setTimeout(()=>snapGuardar(v),0);
+  const pos=M.map(([k,n,i,c])=>({k,n,c,v:Math.max(0,v[k])})),tot=pos.reduce((t,x)=>t+x.v,0),R=80,cx=90,cy=90;let ang=-Math.PI/2;
+  const sl=pos.filter(x=>x.v>0),P=!tot?`<circle cx="${cx}" cy="${cy}" r="${R}" fill="var(--soft-n)"/>`:sl.map(x=>{
+    if(sl.length===1)return `<circle cx="${cx}" cy="${cy}" r="${R}" fill="${x.c}"/>`;
+    const a2=ang+x.v/tot*2*Math.PI,p=a=>`${cx+R*Math.cos(a)} ${cy+R*Math.sin(a)}`,d=`M${cx} ${cy} L${p(ang)} A${R} ${R} 0 ${a2-ang>Math.PI?1:0} 1 ${p(a2)} Z`;ang=a2;
+    return `<path d="${d}" fill="${x.c}" stroke="var(--card)" stroke-width="2"><title>${esc(x.n)}</title></path>`}).join('');
+  const kg=dirCor(v.ger,base&&base.ger);
+  return `<div class="card grafc"><h3>${tit}</h3><p class="small mut">${MESES[+mes.slice(5)-1]} ${mes.slice(0,4)} · a cor compara com o início da semana: <b class="up">aumentou</b>, <b class="eq">igual</b>, <b class="dn">diminuiu</b></p>
+  <div class="pizza"><svg viewBox="0 0 180 180" role="img" aria-label="${tit}">${P}</svg><div class="legenda lmod">${M.map(([k,n,i,c])=>`<div class="lrow"><span class="lic" style="background:${c}">${ic(i,15)}</span><span class="ln">${n}</span><b class="vv ${dirCor(v[k],base&&base[k])}">${money(v[k])}</b>${dif(v[k],base&&base[k],money)}</div>`).join('')}</div></div>
+  <div class="lgeral ${kg}"><span>Lucro geral do mês</span><b>${money(v.ger)}</b>${dif(v.ger,base&&base.ger,money)}</div></div>`;
+}
+function crescimento(){
+  const ano=+hoje().slice(0,4),mi=+hoje().slice(5,7)-1,ALL=listaAl(a=>a.estado!=='Inactivo');
+  const T=[['col','Colégios','escola','colegio'],['dom','Ao domicílio','casa','domicilio'],['cen','Centro','estrela','centro']];
+  const S3=T.map(([k,n,i,t])=>({k,n,i,c:CATS[k][1],v:[...Array(mi+1)].map((_,m)=>{const fim=`${ano}-${String(m+1).padStart(2,'0')}-31`;return ALL.filter(a=>a.tipo===t&&(!a.inicio||a.inicio<=fim)).length})}));
+  const mx=Math.max(1,...S3.flatMap(s=>s.v)),step=mx<=6?1:mx<=12?2:Math.ceil(mx/5),top=Math.max(4,Math.ceil(mx/step)*step),W=640,H=240,pl=40,pr=26,pt=16,pb=28,x=i=>pl+i*(W-pl-pr)/11,y=v=>pt+(H-pt-pb)*(1-v/top);
+  const ticks=[];for(let t=0;t<=top;t+=step)ticks.push(t);
+  const gr=ticks.map(t=>`<line x1="${pl}" x2="${W-pr+6}" y1="${y(t)}" y2="${y(t)}" stroke="var(--line)"/><text x="${pl-8}" y="${y(t)+4}" text-anchor="end" font-size="11" fill="var(--mut)">${t}</text>`).join('');
+  const lb=MESES.map((m,i)=>`<text x="${x(i)}" y="${H-8}" text-anchor="middle" font-size="11" fill="${i===mi?'var(--fg)':'var(--mut)'}" ${i===mi?'font-weight="700"':''}>${m.slice(0,3)}</text>`).join('');
+  const usados=[];
+  const ln=S3.map((s,si)=>{
+    const pts=s.v.map((v,i)=>x(i)+','+y(v)).join(' '),ex=x(mi);let ey=y(s.v[mi]);while(usados.some(u=>Math.abs(u-ey)<22))ey-=22;usados.push(ey);
+    return `<g style="color:${s.c}"><polyline class="gl" pathLength="100" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" points="${pts}"/>${s.v.map((v,i)=>`<circle cx="${x(i)}" cy="${y(v)}" r="3.2" fill="currentColor"><title>${MESES[i]} · ${s.n}: ${v}</title></circle>`).join('')}
+    <circle class="gb" cx="${ex+(mi<11?0:0)}" cy="${ey}" r="12" fill="currentColor" stroke="var(--card)" stroke-width="2"/><g transform="translate(${ex-8},${ey-8}) scale(.67)" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">${IC[s.i]||''}</g></g>`}).join('');
+  const chips=S3.map(s=>{const a=s.v[mi],b=mi>0?s.v[mi-1]:null,d=b==null?0:a-b,k=d>0?'up':d<0?'dn':'eq';
+    return `<div class="cchip" style="--c:${s.c}"><span class="lic" style="background:${s.c}">${ic(s.i,15)}</span><div><b>${a}</b> ${s.n}<div class="vd ${k}">${SETA[k]} ${d>0?'+'+d:d<0?'−'+Math.abs(d):'igual'} que no mês anterior</div></div></div>`}).join('');
+  return `<div class="card grafc cresc" data-a="glow"><h3>Crescimento por modalidade</h3><p class="small mut">Número de alunos em cada mês de ${ano}. Toque no gráfico para ver as linhas a crescer.</p>
+  <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Alunos por modalidade, mês a mês" style="width:100%;height:auto">${gr}${lb}${ln}</svg><div class="cchips">${chips}</div></div>`;
+}
+const novoColHTML=()=>{const c=novoCol();return c?`<div class="card novocol"><div class="quem">${avatar(c)}<div><span class="pill nov">Novo colégio</span><h3>${esc(c.nome)}</h3><div class="small mut">Registado ${c.por?'pelo perfil '+esc(PERF_N[c.por]||c.por)+' ':''}em ${dataPT(c.criadoEm.slice(0,10))}</div></div></div><button data-a="abrirCli" data-id="${esc(c.id)}">Abrir</button></div>`:''};
+function vDMod(){
+  const hj=hoje(),mes=hj.slice(0,7),r=resumoMes(mes),al=listaAl(a=>a.estado!=='Inactivo'),n=t=>al.filter(a=>a.tipo===t).length,cs=listaCli().filter(c=>c.estado!=='Inactivo'),ev=e=>eventosDia(hj).filter(x=>x.c===e).length;
+  const atr=t=>r.L.filter(x=>x.tipo===t&&!pagoDe(mes,x.id)&&estadoPag(mes,x.e)==='atraso').length;
+  const card=(v,nome,i,c,linhas)=>`<button class="modc" style="--c:${c}" data-a="modAbrir" data-v="${v}"><span class="lic big" style="background:${c}">${ic(i,26)}</span><b class="mt">${nome}</b><dl>${linhas.map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl><span class="ver">Ver tudo ${ic('dir',14)}</span></button>`;
+  return `<div class="row between"><h2>${ic('lista',28)} Modalidades</h2></div>
+  <button class="novoal" data-a="novoAlUni">${ic('mais',22)}<span>Novo aluno</span><small>Ao domicílio, no Centro ou num colégio</small></button>
+  <div class="modgrid">${card('sDom','Ao domicílio','casa',CATS.dom[1],[['Alunos',n('domicilio')],['Aulas hoje',ev('dom')],['Pagamentos em atraso',atr('domicilio')]])}
+  ${card('sCentro','Alunos da CAD (Centro)','estrela',CATS.cen[1],[['Alunos',n('centro')],['Turmas',(centroDoc().turmas||[]).length],['Aulas hoje',ev('cen')],['Pagamentos em atraso',atr('centro')]])}
+  ${card('sColegios','Colégios','escola',CATS.col[1],[['Colégios',cs.length],['Alunos',n('colegio')],['Aulas hoje',ev('col')],['Pagamentos em atraso',atr('colegio')]])}</div>`;
+}
+const backMod=()=>`<div class="row"><button class="voltar" data-a="irA" data-ar="ger" data-v="dMod">${ic('esq',16)} Modalidades</button></div>`;
+function escolherNovoAluno(){
+  abrir('Novo aluno',`<p class="full mut">Onde vai ter aulas?</p><div class="full escs">${[['domicilio','Ao domicílio','casa',CATS.dom[1],'Aulas em casa do aluno'],['centro','No Centro','estrela',CATS.cen[1],'Aluno do CAD Centro'],['colegio','Colégio','escola',CATS.col[1],'Adicionar um colégio novo']].map(([v,n,i,c,d])=>`<button type="button" class="esc" style="--c:${c}" data-a="naEsc" data-v="${v}"><span class="lic big" style="background:${c}">${ic(i,24)}</span><span><b>${n}</b><small>${d}</small></span></button>`).join('')}</div>`,()=>false,'Continuar');
+  $('#dlg').classList.add('escolha');
+}
 
 /* ---------- arranque ---------- */
 const aviso=m=>$('#banner').innerHTML=`<p class="note">${m}</p>`;
