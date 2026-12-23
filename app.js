@@ -855,6 +855,9 @@ function planoMensal(f,mes=S.mes){
   const pares=f?(f.locais||[]).map(l=>[f,l]):todosPares(),[a,m]=mes.split('-');
   folha(`Plano mensal · ${MESES[+m-1]} ${a}`,planoMensalHTML(pares,!f,mes,f?f.nome:'Todos os funcionários'),`plano-mensal-${mes}${f?'-'+nomeSeguro(f.nome):''}.html`);
 }
+const KTAB=['#ff6b6b','#ffa94d','#69db7c','#4dabf7','#9775fa','#f783ac','#38d9a9','#ffd43b'];
+const CURTO={'Documentos e galeria':'Documentos','Locais de Trabalho':'Locais','Funções e modalidades':'Funções','Calendário de presenças':'Presenças','Plano semanal':'Plano','Os meus alunos':'Alunos','Dados e parceria':'Dados','Documentos e galeria ':'Galeria','Pagamentos e lucro':'Lucro','Remuneração':'Salário','Assiduidade':'Assiduidade'};
+const tira=(itens,cur,act,ico={})=>`<div class="strip" role="tablist">${itens.map(([k,v],i)=>`<button class="st${cur===k?' on':''}" role="tab" aria-selected="${cur===k}" aria-label="${esc(v)}" data-a="${act}" data-v="${k}" style="--k:${KTAB[i%KTAB.length]}"><i>${ic(ico[k]||'lista',22)}</i><span>${esc(CURTO[v]||v)}</span></button>`).join('')}</div>`;
 function vPerfil(){
   const f=S.funcs[S.id];if(!f){S.view='lista';return ''}
   const tabs={hoje:'O meu dia',perfil:'Perfil',docs:'Documentos e galeria',plano:'Plano semanal',aval:'Avaliação',locais:'Locais de Trabalho',funcoes:'Funções e modalidades',agenda:'Agenda',cal:'Calendário de presenças',assid:'Assiduidade',pag:'Remuneração'};
@@ -863,8 +866,8 @@ function vPerfil(){
   if(souPessoa()){const ok=S.perfil==='prof'?['hoje','perfil','alunos','locais','agenda','aval','cal','pag']:['perfil','locais','aval','cal','pag'];const t2={};ok.forEach(k=>{if(tabs[k])t2[k]=tabs[k]});for(const k of Object.keys(tabs))delete tabs[k];Object.assign(tabs,t2);if(!tabs[S.tab])S.tab='perfil'}
   const corpo={hoje:()=>tHoje(f),alunos:()=>tMeusAlunos(f),perfil:()=>tPerfil(f),docs:()=>tDocs(f),plano:()=>tPlano(f),aval:()=>tAval(f),locais:()=>tLocais(f),funcoes:()=>`<div class="grid">${chips(f,'funcoes','Funções','Ex.: Professor de Ballet')}${chips(f,'modalidades','Modalidades','Ex.: Hip Hop')}</div>`,agenda:()=>vAgenda([f],false),cal:()=>tCal(f),assid:()=>tAssid(f),pag:()=>tabelaPag([f])}[S.tab]();
   return `<div><button data-a="ir" data-v="lista">← Funcionários</button></div>
-  <div class="hero"><div class="quem">${avatar(f,true)}<div><h2>${esc(f.nome)}</h2><div class="mut">${(f.funcoes||[]).map(esc).join(' · ')}</div><div class="mut small">${[f.telefone,f.email].filter(Boolean).map(esc).join(' · ')}</div><label class="btnfile" style="margin:6px 8px 0 0">${S.fotos[f.id]?'Mudar foto':'Adicionar foto'}<input type="file" accept="image/*" id="foto"></label>${S.fotos[f.id]?'<button class="del" data-a="rmFoto">Remover foto</button>':''}</div></div><div class="row"><button class="pri" data-a="registo">Registar falta</button><button data-a="msgFunc">${ic('whats',16)} Mensagem</button><button data-a="editFunc">Editar dados</button><button class="del" data-a="rmFunc">Eliminar</button></div></div>
-  ${souPessoa()?pedidosHTML(f):''}<div class="row">${Object.entries(tabs).map(([k,v])=>`<button class="${S.tab===k?'pri':''}" data-a="tab" data-v="${k}">${ic(TABI[k],16)} ${v}</button>`).join('')}</div>${corpo}`;
+  <div class="hero"><div class="quem">${avatar(f,true)}<div><h2>${esc(f.nome)}</h2><div class="mut">${(f.funcoes||[]).map(esc).join(' · ')}</div><div class="mut small">${[f.telefone,f.email].filter(Boolean).map(esc).join(' · ')}</div></div></div><div class="row acoes"><button class="pri" data-a="registo">Registar falta</button><details class="mais"><summary class="maisb" aria-label="Mais opções">⋯</summary><div class="menu2"><button data-a="msgFunc">${ic('whats',16)} Mensagem</button><button data-a="editFunc">Editar dados</button><label class="btnfile">${S.fotos[f.id]?'Mudar foto':'Adicionar foto'}<input type="file" accept="image/*" id="foto"></label>${S.fotos[f.id]?'<button class="del" data-a="rmFoto">Remover foto</button>':''}<button class="del" data-a="rmFunc">Eliminar</button></div></details></div></div>
+  ${souPessoa()?pedidosHTML(f):''}${tira(Object.entries(tabs),S.tab,'tab',TABI)}${corpo}`;
 }
 /* ---------- WhatsApp ---------- */
 const waNum=t=>{let n=String(t||'').replace(/\D/g,'');if(n.startsWith('00'))n=n.slice(2);if(n.length===9)n='244'+n;return n.length>=10?n:''};
@@ -1185,7 +1188,7 @@ function lucroCli(c,mes){
 }
 const contaPeca=p=>{const a=listaAl(x=>x.estado!=='Inactivo');return {n:a.filter(x=>x.pecas?.[p]).length,t:a.length}};
 const stat=(a,b,i)=>`<div class="card stat"><span class="sl">${ic(i,18)} ${a}</span><b>${b}</b></div>`;
-const mesNav=(id='sMesIn')=>`<div class="row"><button data-a="sMesN" data-n="-1" aria-label="Mês anterior">${ic('esq',16)}</button><input type="month" id="${id}" value="${S.sMes}" style="width:auto"><button data-a="sMesN" data-n="1" aria-label="Mês seguinte">${ic('dir',16)}</button><button data-a="sMesHoje">Mês actual</button></div>`;
+const mesNav=(id='sMesIn')=>`<div class="row mesnav"><button data-a="sMesN" data-n="-1" aria-label="Mês anterior">${ic('esq',16)}</button><input type="month" id="${id}" value="${S.sMes}" style="width:auto"><button data-a="sMesN" data-n="1" aria-label="Mês seguinte">${ic('dir',16)}</button><button data-a="sMesHoje">Mês actual</button></div>`;
 function secDefHTML(){
   return marcaDefHTML()+coresDefHTML()+centroDefHTML();
 }
@@ -1479,7 +1482,7 @@ function vSCliente(){
   const tabs=Object.entries(CTABS).filter(([k])=>(local||k!=='docs')&&!(com()&&k==='lucro'));
   return `<div><button data-a="ir" data-v="sColegios">← Colégios</button></div>
   <div class="hero"><div class="quem">${avatar(c,true)}<div><h2>${esc(c.nome)}</h2><div class="mut">${esc(c.fase||'Parceria fechada')} · ${al.length} aluno(s) · ${(c.turmas||[]).length} turma(s)</div><div style="margin-top:6px"><label class="btnfile">${S.fotos[c.id]?'Mudar foto':'Adicionar foto'}<input type="file" accept="image/*" id="foto"></label>${S.fotos[c.id]?'<button class="del" data-a="rmFotoCli">Remover foto</button>':''}</div></div></div><div class="row"><button data-a="msgCli">${ic('whats',16)} Mensagem</button><button data-a="editCli">Editar</button><button class="del" data-a="rmCli">Eliminar</button></div></div>
-  <div class="row">${tabs.map(([k,v])=>`<button class="${S.cTab===k?'pri':''}" data-a="cTab" data-v="${k}">${v}</button>`).join('')}</div>${corpo}`;
+  ${tira(tabs,S.cTab,'cTab',{dados:'escola',turmas:'estrela',alunos:'user',mods:'lista',cal:'cal',factura:'file',lucro:'pag',docs:'file'})}${corpo}`;
 }
 /* ---------- Alunos (domicílio e centro) ---------- */
 function alunosGrelha(tipo){
@@ -1522,7 +1525,7 @@ function vSAluno(){
   return `<div><button data-a="ir" data-v="${voltar}">← ${a.tipo==='colegio'?esc(c?.nome||'Colégio'):TIPOA[a.tipo]}</button></div>
   <div class="hero"><div class="quem">${avatar(a,true)}<div><h2>${esc(a.nome)}</h2><div class="mut">${esc(TIPOA[a.tipo])} · ${idadeTxt(a.nascimento)} · pratica há ${tempoPratica(a.inicioPratica)}</div><div class="row" style="margin-top:6px">${a.pendente?'<span class="pill at">À espera de aprovação</span>':''}${a.modalidade?`<span class="modtag" ${mstyle(a.modalidade)}>${esc(a.modalidade)}</span>`:''}<span class="pill">${esc(a.nivel||'Sem nível')}</span>${a.competir?'<span class="pill ok">Pronto(a) para competir</span>':''}</div></div></div>
   <div class="row"><button data-a="msgAluno">${ic('whats',16)} Mensagem</button><button data-a="editAluno">Editar</button><button class="del" data-a="rmAluno">Eliminar</button></div></div>
-  <div class="row">${tabs.map(([k,v])=>`<button class="${S.aTab===k?'pri':''}" data-a="aTab" data-v="${k}">${v}</button>`).join('')}</div>${corpo}`;
+  ${tira(tabs,S.aTab,'aTab')}${corpo}`;
 }
 /* ---------- Pagamentos ---------- */
 const CONTAB_CSS=`.fl .flg{height:56px;width:auto;max-width:160px;object-fit:contain;border-radius:10px}.fl .flg.lg-def{width:56px}.fl .flg svg{width:56px;height:56px}.fl .flogo{margin-right:14px}.fl .topo h1{margin-right:auto}.contab{width:100%;border-collapse:collapse;font-size:13px}.contab th{background:#1c4fb5;color:#fff;text-align:left;padding:7px 9px;font-weight:600}.contab th.n,.contab td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.contab td{padding:5px 9px;border-bottom:1px solid #e3e8f4}
@@ -2596,7 +2599,7 @@ const tesCentro=mes=>({TI:tesMes(mes,'inscricao').filter(e=>e.al!=='domicilio'),
 function vSPag(){
   if(S.area!=='sec')return vSPagMens();
   const t=S.pgTab||'mens',tabs=[['mens','Mensalidades'],['insc','Inscrições'],['mat','Materiais'],['outros','Outros lucros']];
-  const bar=`<div class="row deftabs">${tabs.map(([k,n])=>`<button class="${t===k?'pri':''}" data-a="pgTab" data-v="${k}" aria-pressed="${t===k}">${n}</button>`).join('')}</div>`;
+  const bar=tira(tabs,t,'pgTab',{mens:'pag',insc:'user',mat:'estrela',outros:'mais'});
   if(t==='mens')return vSPagMens(bar);
   const mes=S.sMes,{TI,TU,TE,TM}=tesCentro(mes),sm=(l,f)=>somaT(l,f),nota='<p class="small mut">Tudo o que registar aqui entra automaticamente nas Finanças.</p>';
   const head=(tit,btn)=>`<div class="row between"><h2>${ic('pag',28)} Pagamentos do Centro</h2><button data-a="relPag">${ic('file',16)} Relatório</button></div>${bar}${mesNav()}<div class="row between"><h3>${tit}</h3>${btn}</div>${nota}`;
@@ -2722,6 +2725,14 @@ function escolherNovoAluno(){
   $('#dlg').classList.add('escolha');
 }
 
+/* menu ⋯ fecha ao tocar fora */
+document.addEventListener('click',e=>{document.querySelectorAll('details.mais[open]').forEach(d=>{if(!d.contains(e.target)||e.target.closest('.menu2 button'))d.open=false})});
+/* ecrãs vazios com desenho + cabeçalho por cor */
+const VAZIO=['🎈','🧸','🌈','⭐','🎨','🦋'];
+function decora(){
+  document.querySelectorAll('#app .card:not(.vazio)').forEach(c=>{const k=[...c.children].filter(x=>!x.matches('h3,h4,.row'));if(k.length===1&&k[0].matches('p.mut')&&c.querySelectorAll('button,input,select').length===0&&k[0].textContent.length<160){c.classList.add('vazio');c.dataset.em=VAZIO[(k[0].textContent.length)%VAZIO.length]}});
+}
+{let rq=0;const mo=new MutationObserver(()=>{cancelAnimationFrame(rq);rq=requestAnimationFrame(decora)});const ap=document.getElementById('app');if(ap)mo.observe(ap,{childList:true})}
 /* pulsar ao tocar numa caixa de informação */
 document.addEventListener('click',e=>{
   const c=e.target.closest('.card,.pcard,.oitem,.pdia,.pend,.obj');if(!c||e.target.closest('input,textarea,select,dialog'))return;
