@@ -1428,7 +1428,7 @@ const CTABS={dados:'Dados e parceria',turmas:'Turmas',alunos:'Alunos',mods:'Moda
 function turmasHTML(c,mes){
   const cen=!!c.centro,dc=cen?' data-c="centro"':'';
   return `<div class="row between"><span class="small mut">${(c.turmas||[]).length} turma(s)</span><button class="pri" data-a="novaTurma"${dc}>${ic('mais',16)} Criar turma</button></div><div class="grid">${(c.turmas||[]).map(t=>{const au=aulasTurma(c,t,mes),canc=au.filter(x=>x.estado==='cancelada').length,pf=S.funcs[t.prof],nomes=(t.alunos||[]).map(i=>S.alunos[i]).filter(Boolean);
-    return `<div class="card modc" ${mstyle(t.modalidade)}><div class="row between"><h3>${esc(t.nome)}</h3>${t.hora?`<span class="pill ca">${esc(t.hora)}${t.fim?'–'+esc(t.fim):''}</span>`:''}</div><div class="small mut">${esc(t.modalidade||'—')} · ${(t.dias||[]).map(d=>d.slice(0,3)).join(', ')||'dias por definir'}</div>
+    return `<div class="card modc turma" ${mstyle(t.modalidade)} data-a="verTurma" data-id="${esc(t.id)}"${dc} role="button" tabindex="0"><div class="row between"><h3>${esc(t.nome)} <span class="vt">ver ▸</span></h3>${t.hora?`<span class="pill ca">${esc(t.hora)}${t.fim?'–'+esc(t.fim):''}</span>`:''}</div><div class="small mut">${esc(t.modalidade||'—')} · ${(t.dias||[]).map(d=>d.slice(0,3)).join(', ')||'dias por definir'}</div>
     <dl><dt>Professor</dt><dd>${pf?(com()?esc(pf.nome):`<button class="lk" data-a="abrir" data-id="${esc(pf.id)}">${esc(pf.nome)}</button>`):'—'}</dd><dt>Alunos</dt><dd>${nomes.length?`<div class="nomes">${nomes.map(a=>`<button class="lk" data-a="abrirAluno" data-id="${esc(a.id)}">${esc(a.nome)}</button>`).join('')}</div>`:(+t.nAlunos?`${+t.nAlunos} (nomes por cadastrar)`:'—')}</dd>${cen||com()?'':`<dt>Paga</dt><dd>${oculto(+t.valor?money(t.valor)+' '+BASES[t.base||'mes']+' = '+money(valorTurma(t,mes,c)):'—')}</dd>`}<dt>Aulas em ${MESES[+mes.slice(5)-1]}</dt><dd>${au.length}${canc?` (${canc} cancelada(s))`:''}</dd></dl>
     <div class="row"><button class="grn" data-a="alunoTurma" data-id="${esc(t.id)}"${dc}>${ic('mais',15)} Cadastrar aluno</button><button data-a="editTurma" data-id="${esc(t.id)}"${dc}>Editar</button><button class="del" data-a="rmTurma" data-id="${esc(t.id)}"${dc}>Remover</button></div></div>`}).join('')||'<div class="card"><p class="mut">Ainda sem turmas. Crie uma e importe os dados do local de trabalho de um professor, ou preencha à mão.</p></div>'}</div>`;
 }
@@ -1658,7 +1658,7 @@ function vCentro(){
 const ncan=x=>x.estado!=='cancelada';
 function faturaAlunoCol(c,a,mes){
   const ts=(c.turmas||[]).filter(t=>(t.alunos||[]).includes(a.id)),tp=c.tipoPag||'fixo',v=+c.valor||0,rows=[];
-  const meus=t=>aulasTurma(c,t,mes).filter(x=>!a.inicio||x.data>=a.inicio);
+  const meus=t=>aulasTurma(c,t,mes).filter(x=>(!a.inicio||x.data>=a.inicio)&&(!(a.dias||[]).length||a.dias.includes(diaSemana(x.data))));
   if(tp==='turma')ts.forEach(t=>{const tot=aulasTurma(c,t,mes),m=meus(t),N=Math.max(1,(t.alunos||[]).length||+t.nAlunos||1),vt=+t.valor||0,b=t.base||'mes';let val=0;
     if(m.length)val=b==='aluno'?vt:b==='aula'?vt*m.filter(ncan).length/N:(vt/N)*(m.filter(ncan).length/Math.max(1,tot.filter(ncan).length));
     rows.push({t,aulas:m,valor:cent(val)})});
@@ -1759,16 +1759,64 @@ function vCObj(){
   ${ms.length?`<div class="grid">${ms.map(m=>{const p=prog(m);return `<div class="card"><div class="row between"><h3>${esc(m.titulo)}</h3><span class="pill ${pillM[m.estado]||''}">${esc(m.estado)}</span></div><div class="small mut">${m.inicio?dataPT(m.inicio):'—'} → ${m.fim?dataPT(m.fim):'—'}</div>${m.descricao?`<p class="small">${esc(m.descricao)}</p>`:''}<div class="barra"><span style="width:${p}%"></span></div><div class="small mut">${p}%</div>${adm?`<div class="row"><button data-a="metaCal" data-id="${esc(m.id)}">${ic('agenda',15)} Calendário${(m.tarefas||[]).length?' ('+m.tarefas.length+')':''}</button></div>`:''}</div>`}).join('')}</div>`:'<div class="card"><p class="mut">Ainda sem objectivos marcados.</p></div>'}
   ${vAgenda([f],false)}`;
 }
+/* ---- alunos numa turma: dias e pagamento de cada um ---- */
+function blocoAlTurma(c,t,a){
+  const ct=!!c.centro,td=t.dias||[],cur=a?(a.dias||[]).filter(d=>td.includes(d)):td;
+  return `<fieldset class="full"><legend>Dias em que este aluno vem</legend><div class="checks">${td.map(d=>`<label class="check"><input type="checkbox" name="dias" value="${d}" ${cur.includes(d)?'checked':''}> ${d}</label>`).join('')||'<span class="mut small">A turma ainda não tem dias definidos.</span>'}</div><p class="small" id="nvz"></p></fieldset>`
+   +(ct?campo('valorManual','Quanto paga por mês',a?.valorManual,'type="number" min="0" step="any"')+campo('diaPag','Dia do pagamento (1 a 28)',a?.diaPag,`type="number" min="1" max="28" placeholder="Padrão: dia ${S.venc||10}"`):'<p class="full small mut">Neste colégio quem paga é o colégio. Aqui só escolhe os dias do aluno.</p>');
+}
+function ligaDiasAl(ct){
+  const fm=$('#dlg form');if(!fm)return;const nv=$('#nvz'),vm=fm.elements.valorManual;
+  const at=()=>{const n=fm.querySelectorAll('input[name=dias]:checked').length,pr=money(S.precos[Math.min(3,n)]||0);nv.textContent=n?`${n} ${n===1?'vez':'vezes'} por semana`+(ct?` · preço do Centro: ${pr}`:''):'Escolha pelo menos um dia.';if(vm)vm.placeholder=n?'Preço do Centro: '+pr:''};
+  fm.addEventListener('change',at);at();
+}
+function camposPagAl(c,t,v,fd,n){
+  const td=t.dias||[],dias=fd.getAll('dias').filter(d=>td.includes(d));
+  if(td.length&&!dias.length){$('#erro').textContent='Escolha pelo menos um dia em que o aluno vem.';return false}
+  n.dias=dias.length?dias:[...td];n.vezesSem=n.dias.length;
+  if(c.centro){n.valorManual=v.valorManual===''||v.valorManual==null?'':+v.valorManual;n.diaPag=v.diaPag||''}
+  return true;
+}
+function formAlunoNaTurma(c,t,a){
+  abrir(`${esc(a.nome)} · ${esc(t.nome)}`,`<p class="full small mut">Escolha em que dias da turma este aluno vem${c.centro?' e quanto paga':''}.</p>`+blocoAlTurma(c,t,a),
+  async(v,fd)=>{const n=clone(a);if(!camposPagAl(c,t,v,fd,n))return false;return saveAl(n)});
+  ligaDiasAl(!!c.centro);
+}
 function formAlunoTurma(c,t){
   const ct=!!c.centro;
-  abrir(`Novo aluno na turma ${esc(t.nome)}`,`<p class="full small mut">O horário e os dias são os da turma: ${(t.dias||[]).map(d=>d.slice(0,3)).join(', ')||'—'}${t.hora?' · '+esc(t.hora):''}. Só escolhe a data em que o aluno começou.</p>`+campo('nome','Nome completo',null,'required')+campo('nascimento','Data de nascimento',null,'type="date"')+campo('telefone','Telefone do aluno',null)+campo('encarregado','Encarregado de educação',null)+campo('telEnc','Telefone do encarregado',null)+campo('inicio','Começou as actividades em (vazio = hoje)',null,'type="date"')+(ct?campo('insc',`Inscrição (${S.moeda}) · apague para não cobrar`,inscPreco(),'type="number" min="0" step="any"'):''),
-  async v=>{
+  abrir(`Novo aluno na turma ${esc(t.nome)}`,`<p class="full small mut">A turma dá aulas às ${(t.dias||[]).map(d=>d.slice(0,3)).join(', ')||'—'}${t.hora?' · '+esc(t.hora):''}. Escolha os dias em que <b>este</b> aluno vem: nem todos vêm em todos os dias.</p>`+campo('nome','Nome completo',null,'required')+campo('nascimento','Data de nascimento',null,'type="date"')+campo('telefone','Telefone do aluno',null)+campo('encarregado','Encarregado de educação',null)+campo('telEnc','Telefone do encarregado',null)+campo('inicio','Começou as actividades em (vazio = hoje)',null,'type="date"')+blocoAlTurma(c,t,null)+(ct?campo('insc',`Inscrição (${S.moeda}) · apague para não cobrar`,inscPreco(),'type="number" min="0" step="any"'):''),
+  async(v,fd)=>{
     {const ck=chkAluno(v.nome,v.nascimento);if(ck.err||ck.ex){$('#erro').textContent=ck.err||`Este aluno já existe (${TIPOA[ck.ex.tipo]}). Não o repita: peça à Administração para o ligar a esta turma.`;return false}}
     const ini=v.inicio||hoje(),a={id:uid(),tipo:ct?'centro':'colegio',clienteId:ct?'':c.id,nome:v.nome.trim(),nascimento:v.nascimento,telefone:v.telefone,encarregado:v.encarregado,telEnc:v.telEnc,modalidade:t.modalidade||'',professor:t.prof||'',dias:[...(t.dias||[])],hora:t.hora||'',inicio:ini,inicioPratica:ini,turmaId:t.id,nivel:'Iniciante',estado:'Activo',prog:[],pecas:{}};
+    if(!camposPagAl(c,t,v,fd,a))return false;
     if(!await saveAl(a))return false;
     const n=clone(c);const i=n.turmas.findIndex(x=>x.id===t.id);(n.turmas[i].alunos??=[]).push(a.id);
     if(ct&&v.insc!==''&&+v.insc>0)await saveTes({id:uid(),tipo:'inscricao',data:ini,alunoId:a.id,nome:a.nome,valor:+v.insc,al:'centro',turma:t.nome});
     return saveCli(n)});
+  ligaDiasAl(ct);
+}
+/* ---- ficha da turma (animada, a cores) ---- */
+const CORES_AL=['#ff6b6b','#ffa94d','#ffd43b','#69db7c','#4dabf7','#9775fa','#f783ac','#38d9a9'];
+const bolasDias=(td,ad)=>DIAS.map(d=>`<i class="dbol${td.includes(d)?' t':''}${ad&&ad.includes(d)?' a':''}" title="${d}">${d[0]}</i>`).join('');
+function fichaTurma(c,t){
+  const mes=hoje().slice(0,7),ct=!!c.centro,pf=S.funcs[t.prof],td=t.dias||[],nomes=(t.alunos||[]).map(i=>S.alunos[i]).filter(Boolean),mc=corMod(t.modalidade);
+  const din=x=>com()?'':x;
+  const tot=ct&&!com()?nomes.reduce((q,a)=>q+valorAluno(a,mes),0):0;
+  const cart=(a,i)=>{
+    const ad=(a.dias||[]).filter(d=>td.includes(d)),v=ct?valorAluno(a,mes):0,cor=CORES_AL[i%CORES_AL.length];
+    return `<div class="talu" style="--i:${i};--k:${cor}"><div class="tav">${avatar(a)}</div><div class="tinfo"><b>${esc(a.nome)}</b><div class="small mut">${idadeTxt(a.nascimento)}${a.nivel?' · '+esc(a.nivel):''}</div>
+      <div class="tbol">${bolasDias(td,ad)}</div><div class="small">${ad.length||vezes(a)||'?'} ${(ad.length||vezes(a))===1?'vez':'vezes'} por semana</div></div>
+      <div class="tcx"><span class="tq">Começou<b>${a.inicio?dataPT(a.inicio):'—'}</b></span>${ct&&!com()?`<span class="tq pg">Paga<b>${oculto(v?money(v):'—')}</b>${a.diaPag?`<small>dia ${esc(a.diaPag)}</small>`:''}</span>`:''}</div>
+      <div class="row tbt"><button data-a="alTurma" data-id="${esc(t.id)}" data-al="${esc(a.id)}"${ct?' data-c="centro"':''}>Dias${ct&&!com()?' e preço':''}</button><button data-a="abrirAluno" data-id="${esc(a.id)}">Abrir</button></div></div>`};
+  abrir(`${esc(t.nome)}`,`<div class="full tficha" style="--mc:${mc}">
+    <span class="deco d1">★</span><span class="deco d2">♪</span><span class="deco d3">✦</span><span class="deco d4">♫</span>
+    <div class="tcab"><div class="tprof"><div class="tpav">${pf?avatar(pf,true):'<span class="tvz">?</span>'}</div><div><small>Professor(a)</small><h3>${pf?esc(pf.nome):'Por definir'}</h3></div></div>
+      <div class="tcx2"><span class="tcp">${esc(t.modalidade||'Aula')}</span>${t.hora?`<span class="tcp h">${esc(t.hora)}${t.fim?' – '+esc(t.fim):''}</span>`:''}</div></div>
+    <div class="tdias">${bolasDias(td,null)}</div>
+    <div class="tres"><div><b>${nomes.length}</b><small>${nomes.length===1?'aluno':'alunos'}</small></div><div><b>${td.length}</b><small>dias por semana</small></div>${ct&&!com()?`<div><b>${oculto(money(tot))}</b><small>por mês</small></div>`:''}</div>
+    <div class="tlista">${nomes.map(cart).join('')||'<p class="mut tvaz">Ainda não há alunos nesta turma. Toque em “Cadastrar aluno”!</p>'}</div>
+    <div class="row"><button class="grn" data-a="alunoTurma" data-id="${esc(t.id)}"${ct?' data-c="centro"':''}>${ic('mais',15)} Cadastrar aluno</button></div></div>`,()=>{},'Fechar');
+  $('#dlg').classList.add('larga','tfd');
 }
 function formInscricao(e){
   if(e){abrir('Editar inscrição',campo('data','Data',e.data,'type="date" required')+campo('valor','Valor da inscrição',e.valor,'type="number" min="0" step="any" required')+`<label class="full">Notas<input name="obs" value="${esc(e.obs)}"></label>`+compField(e),async v=>saveTes({...clone(e),data:v.data,valor:+v.valor||0,obs:v.obs,comp:await compNovo(v,e.comp)}));return}
@@ -2261,6 +2309,8 @@ document.addEventListener('click',e=>{
   if(a==='msgCli'){const c=S.clientes[S.cid];whats(c.contacto||c.nome,c.telefone,{recado:`Olá, fala a CAD (Companhia de Artes e Desportos). `,livre:`Olá, `},'recado')}
   if(a==='rmMod'){const c=clone(S.clientes[S.cid]);c.mods=c.mods.filter(m=>m.id!==id);saveCli(c)}
   if(a==='novaTurma')formTurma(cliDe(b));
+  if(a==='verTurma'){const c=cliDe(b),t=(c.turmas||[]).find(x=>x.id===id);if(t)fichaTurma(c,t)}
+  if(a==='alTurma'){const c=cliDe(b),t=(c.turmas||[]).find(x=>x.id===id),al=S.alunos[b.dataset.al];if(t&&al)formAlunoNaTurma(c,t,al)}
   if(a==='alunoTurma'){const c=cliDe(b),t=(c.turmas||[]).find(x=>x.id===id);if(t)formAlunoTurma(c,t)}
   if(a==='factura'){const c=S.clientes[S.cid],al=S.alunos[id];folha('Factura · '+al.nome,facturaHTML(c,al,S.sMes),`factura-${nomeSeguro(al.nome)}-${S.sMes}.html`)}
   if(a==='tTab'){S.tTab=v;render()}
