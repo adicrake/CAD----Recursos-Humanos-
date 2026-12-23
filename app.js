@@ -637,7 +637,7 @@ function pendenciasHTML(){
     const x=it.find(([k])=>k===S.pend),lf=x?a.filter(f=>!tem(f,x[0])):[];
     if(x)det=lf.length?`<div class="card"><h3>${ic(x[2],20)} Sem ${esc(x[1])} (${lf.length})</h3><div class="nomes" style="margin-top:10px">${lf.map(f=>abre(f,x[0])).join('')}</div></div>`:`<p class="ok">${ic('check',16)} Todos têm ${esc(x[1])}.</p>`;
   }
-  const T=a.length||1,cel=a.length*it.length,fal=it.reduce((t,[k])=>t+a.filter(f=>!tem(f,k)).length,0),pg=cel?(cel-fal)/cel:1;
+  const T=a.length||1,cel=a.length*it.length,fal=it.reduce((t,[k])=>t+a.filter(f=>!tem(f,k)).length,0),pg=cel?(cel-fal)/cel:1;pendenciasHTML.fal=fal;pendenciasHTML.pg=pg;
   const cor=p=>p>=1?'var(--green)':p>=.6?'var(--orange)':'var(--hot)';
   const bar=p=>`<span class="pb"><i style="--w:${Math.round(p*100)}%;--c:${cor(p)}"></i></span><span class="pp" style="color:${cor(p)}">${Math.round(p*100)}%</span>`;
   const t2=(k,nome,ico,n,sub,p,extra='')=>`<button class="pend ${extra} ${n?'':'zero'} ${S.pend===k?'sel':''}" data-a="pend" data-k="${esc(k)}" aria-pressed="${S.pend===k}">${ic(ico,22)}<span class="t">${esc(nome)}</span><b>${n}</b><span class="small mut">${sub}</span>${p==null?'':bar(p)}</button>`;
@@ -651,22 +651,35 @@ function aulasDiaHTML(){
     <div class="row dianav"><button data-a="dia" data-n="-1" aria-label="Dia anterior">${ic('esq',16)}</button><button data-a="dia" data-n="0">Hoje</button><button data-a="dia" data-n="1" aria-label="Dia seguinte">${ic('dir',16)}</button><input type="date" id="dData" aria-label="Escolher data" value="${dia}"></div></div>
   ${s.length?`<div class="week">${s.map(([f,l])=>slot(f,l,d,s,true,dia)).join('')}</div>`:`<p class="mut">Sem aulas ${dia===hj?'hoje':'neste dia'}.</p>`}</section>`;
 }
+function quadroFalta(semSal,fim){
+  const msgs=lista().flatMap(f=>(f.msgs||[]).filter(m=>!m.lida)).length,O=Object.values(S.objs),hj=hoje(),
+    obj=O.filter(o=>o.pend).length+O.filter(o=>!o.pend&&!o.estado&&o.data<hj).length,conf=porConfirmar().length;
+  const docsHTML=pendenciasHTML(),docs=pendenciasHTML.fal||0,pg=pendenciasHTML.pg??1;
+  const C=[['conf','Confirmar','alert',conf,'#ff6b6b'],['msg','Mensagens','whats',msgs,'#4dabf7'],['docs','Documentos','lista',docs,'#ffa94d'],['obj','Objectivos','meta',obj,'#9775fa'],['sal','Sem salário','pag',semSal.length,'#f783ac'],['ctr','Contratos','cal',fim.length,'#38d9a9']];
+  const total=C.reduce((t,c)=>t+c[3],0);
+  let k=S.qf&&C.some(c=>c[0]===S.qf)?S.qf:(C.find(c=>c[3])||[''])[0];
+  const corpo={
+    conf:confirmarHTML,msg:msgsPainel,docs:()=>docsHTML,obj:objectivosPainel,
+    sal:()=>`<div class="qlist">${semSal.map(f=>`<button class="qrow" data-a="abrir" data-id="${esc(f.id)}">${avatar(f)}<span>${esc(f.nome)}</span><small>definir salário ›</small></button>`).join('')}</div>`,
+    ctr:()=>`<div class="qlist">${fim.map(f=>`<button class="qrow" data-a="abrir" data-id="${esc(f.id)}">${avatar(f)}<span>${esc(f.nome)}</span><small>${diasPara(f.perfil.fimContrato)<0?'terminou':'termina'} ${dataPT(f.perfil.fimContrato)}</small></button>`).join('')}</div>`
+  };
+  return `<section class="card qf"><div class="qfh"><div class="qfa">${anel(total?Math.max(0,pg):1,'',total?'#ffa94d':'#69db7c')}</div><div><h3>${total?`Falta resolver ${total}`:'Tudo em dia! 🎉'}</h3><p class="small mut">${total?'Toque numa bolinha para ver.':'Nada em falta por agora.'}</p></div></div>
+  <div class="qchips">${C.map(([id,n,i,q,cor])=>`<button class="qchip ${k===id?'on':''} ${q?'':'zero'}" style="--k:${cor}" data-a="qf" data-v="${id}" aria-pressed="${k===id}">${ic(i,18)}<span>${n}</span>${q?`<b>${q}</b>`:''}</button>`).join('')}</div>
+  ${k&&corpo[k]?`<div class="qbody">${corpo[k]()||'<p class="mut">Nada em falta aqui.</p>'}</div>`:''}</section>`;
+}
 function vPainel(){
-  const hj=hoje(),mes=hj.slice(0,7),fs=lista(),dia=S.dData||hj,d=diaSemana(dia),s=aulasDe(todosPares(),d),nHoje=aulasDe(todosPares(),diaSemana(hj)).length;
+  const hj=hoje(),mes=hj.slice(0,7),fs=lista(),dia=S.dData||hj;
   const faltas=fs.flatMap(f=>regsDe(f.id)).filter(r=>r.data.startsWith(mes)&&(r.estado==='falta'||r.estado==='justificada')).length;
-  const liq=fs.reduce((a,f)=>a+total(f,mes).liq,0),liqF=fs.reduce((a,f)=>a+total(f,mes,'final').liq,0);
   const semSal=fs.filter(f=>f.estado!=='Inactivo'&&!pagaveis(f).some(l=>+l.salario));
-  const pagos=fs.filter(f=>mensal(f,'pago',mes)).length;
+  const pagos=fs.filter(f=>mensal(f,'pago',mes)).length,ativos=fs.filter(f=>f.estado!=='Inactivo').length;
   const niver=fs.filter(f=>f.perfil?.nascimento?.slice(5,7)===mes.slice(5)).sort((a,b)=>a.perfil.nascimento.slice(8).localeCompare(b.perfil.nascimento.slice(8))),fim=fs.filter(f=>f.perfil?.fimContrato&&f.perfil.fimContrato<=somaDias(hj,60)&&f.estado!=='Inactivo');
   return `<h2>${ic('painel',28)} Painel</h2>
-  <div class="stats">${[['Funcionários activos',fs.filter(f=>f.estado!=='Inactivo').length,'lista'],['Faltas este mês',faltas,'alert'],['Líquido a pagar até agora',oculto(money(liq)),'pag'],['Estimativa no fim do mês',oculto(money(liqF)),'pag'],['Marcados como pagos',pagos+' de '+fs.length,'check']].map(([a,b,i])=>`<div class="card stat"><span class="sl">${ic(i,18)} ${a}</span><b>${b}</b></div>`).join('')}</div>
-  ${semSal.length?`<div class="note"><b>Sem salário definido:</b> ${semSal.map(f=>`<button class="lk" data-a="abrir" data-id="${esc(f.id)}">${esc(f.nome)}</button>`).join(' ')}</div>`:''}
-  <section class="stack"><div><h3>${ic('alert',20)} Pendências</h3><span class="small mut">Carregue num quadrado para ver quem não tem.</span></div>${pendenciasHTML()}</section>
-  ${notifHTML()}${confirmarHTML()}${msgsPainel()}${objectivosPainel()}
-  <div class="row"><button data-a="ir" data-v="reunioes">Reuniões</button><button data-a="ir" data-v="melhor">Melhor funcionário</button></div>
-  ${niver.length?`<div class="card"><h3>🎂 Aniversários este mês</h3>${niver.map(f=>`<p>${esc(f.nome)} · dia ${esc(f.perfil.nascimento.slice(8))}</p>`).join('')}</div>`:''}
-  ${fim.length?`<div class="note"><b>Contratos a terminar (60 dias) ou terminados:</b> ${fim.map(f=>`${esc(f.nome)} (${dataPT(f.perfil.fimContrato)})`).join(', ')}</div>`:''}
-  ${aulasDiaHTML()}`;
+  ${notifHTML()}
+  <div class="stats bolas">${[['Equipa',ativos,'lista','#4dabf7'],['Faltas no mês',faltas,'alert','#ff6b6b'],['Por pagar',Math.max(0,fs.length-pagos),'pag','#69db7c']].map(([a,b,i,c])=>`<div class="card stat bola" style="--k:${c}">${ic(i,22)}<b>${b}</b><span class="sl">${a}</span></div>`).join('')}</div>
+  ${quadroFalta(semSal,fim)}
+  ${aulasDiaHTML()}
+  ${niver.length?`<p class="niver">🎂 ${niver.map(f=>`${esc(f.nome.split(' ')[0])} (dia ${+f.perfil.nascimento.slice(8)})`).join(' · ')}</p>`:''}
+  <div class="row"><button data-a="ir" data-v="reunioes">Reuniões</button><button data-a="ir" data-v="melhor">Melhor funcionário</button></div>`;
 }
 function chips(f,campo,titulo,ex){
   return `<div class="card"><h3>${titulo}</h3><div class="row" style="margin:10px 0">${(f[campo]||[]).map((x,i)=>`<span class="tag">${esc(x)}<button data-a="rmChip" data-c="${campo}" data-i="${i}" aria-label="Remover ${esc(x)}">×</button></span>`).join('')||'<span class="mut">Nenhuma</span>'}</div>
@@ -2275,6 +2288,7 @@ document.addEventListener('click',e=>{
   if(a==='addHorario')S.view==='perfil'?formLocal(f):escolherFunc();
   if(a==='rmReg')confirmar('Remover este registo de assiduidade?',()=>{const key=f.id+'_'+b.dataset.d.slice(0,4);const doc=clone(S.regs[key]);delete doc.id;delete doc.items[id];return write('registos',key,doc)});
   if(a==='csv')csv();
+  if(a==='qf'){S.qf=v;render()}
   if(a==='poss'){const l=(f.locais||[]).find(x=>x.id===id);if(l)marcarPoss(f,l,b.dataset.data||hoje(),v)}
   if(a==='confPoss'){const l=(f.locais||[]).find(x=>x.id===id);if(l){const iso=b.dataset.data;if(v==='falta')formDia(f,l,iso);else{const key=f.id+'_'+iso.slice(0,4),doc=clone(S.regs[key]||{func:f.id,items:{}});delete doc.id;for(const x of Object.values(doc.items||{}))if(x&&x.local===l.id&&x.data===iso)x.estado='presente';write('registos',key,doc).then(()=>toast('Presença confirmada.'))}}}
   if(a==='avisosOn'){try{Notification.requestPermission().then(p=>{toast(p==='granted'?'Avisos ativados.':'Não foi permitido. Ative as notificações nas definições do navegador.');render()})}catch{toast('Este navegador não suporta notificações.')}}
