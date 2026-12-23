@@ -2,7 +2,7 @@ const DIAS=['Segunda','Terça','Quarta','Quinta','Sexta','Sábado','Domingo'];
 const BASES={mes:'por mês',aula:'por aula',aluno:'por aluno'};
 const TIPOS=['Colégio','Centro CAD','Ao domicílio','Outro'];
 const VINC=['Efectivo','Contrato a termo','Prestação de serviços','Part-time','Estágio','Outro'];
-const EST={presente:'Presente',atraso:'Atraso',falta:'Falta injustificada',justificada:'Falta justificada',cancelada:'Aula cancelada'};
+const EST={presente:'Presente',atraso:'Atraso',falta:'Falta injustificada',justificada:'Falta justificada',cancelada:'Aula cancelada',pfalta:'Possível falta',ppres:'Possível presença'};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const hoje=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
@@ -274,7 +274,7 @@ function total(f,mes,modo){
   t.liq=cent(t.liq+t.extra);return t;
 }
 function stats(rs){
-  rs=rs.filter(r=>r.estado!=='cancelada');
+  rs=rs.filter(r=>r.estado!=='cancelada'&&r.estado!=='pfalta'&&r.estado!=='ppres');
   const c=e=>rs.filter(r=>r.estado===e).length;
   const faltas=c('falta')+c('justificada'),atrasos=c('atraso');
   return {total:rs.length,faltas,just:c('justificada'),atrasos,pct:rs.length?Math.round((rs.length-faltas)/rs.length*100)+'%':'—'};
@@ -406,19 +406,44 @@ async function guardarFoto(fid,file){
 }
 function mudaAval(fid,ano,fn){const key=fid+'_'+ano;const doc=clone(S.avals[key]||{func:fid});delete doc.id;doc.semanas??={};doc.meses??={};fn(doc);return write('avaliacoes',key,doc)}
 const mudaSemana=(fid,fn)=>{const k=semanaActual();return mudaAval(fid,k.slice(0,4),d=>{const w=d.semanas[k]??={};w.objectivos??={};fn(w)})};
+const objsFunc=(f,ini,fim)=>Object.values(S.objs).filter(o=>o.func===f.id&&o.data>=ini&&o.data<=fim).sort((a,b)=>(a.data+(a.hora||'')).localeCompare(b.data+(b.hora||'')));
+const aulaDeObj=(o,f)=>o.aula&&f?(f.locais||[]).find(x=>x.id===o.aula):null;
 function tPlano(f){
-  const ini=semanaActual(),fim=somaDias(ini,6),w=S.avals[f.id+'_'+ini.slice(0,4)]?.semanas?.[ini]||{};
-  const objs=Object.entries(w.objectivos||{}).sort((a,b)=>a[1].data.localeCompare(b[1].data));
+  const ini=semanaActual(),fim=somaDias(ini,6),hj=hoje(),dias=[...Array(7)].map((_,i)=>somaDias(ini,i)),w=S.avals[f.id+'_'+ini.slice(0,4)]?.semanas?.[ini]||{};
+  const ob=objsFunc(f,ini,fim),pode=catsPerm().length>0;
   const rs=regsDe(f.id).filter(r=>r.data>=ini&&r.data<=fim),faltas=rs.filter(r=>r.estado==='falta'||r.estado==='justificada').length,atrasos=rs.filter(r=>r.estado==='atraso').length;
-  const feitos=objs.filter(([,o])=>o.estado==='sim').length,avaliados=objs.filter(([,o])=>o.estado).length;
-  const sug=avaliados?(feitos/avaliados*20+assiduidade(rs))/2:null;
-  const aulas=DIAS.flatMap((d,i)=>(f.locais||[]).filter(l=>l.estado!=='Inactivo'&&(l.dias||[]).includes(d)).map(l=>`<tr><td>${d} ${dataPT(somaDias(ini,i)).slice(0,5)}</td><td>${hora(hd(l,d))}</td><td>${esc(l.instituicao)}<div class="small mut">${esc(l.modalidade)}</div></td></tr>`)).join('');
-  return `<div class="row between"><div class="row"><button data-a="semana" data-n="-7">← Anterior</button><b>${dataPT(ini)} a ${dataPT(fim)}</b><button data-a="semana" data-n="7">Seguinte →</button></div><button data-a="semana" data-n="0">Semana actual</button></div>
-  ${metasLigadas(f)}<div class="card"><h3>Objectivos da semana</h3>${objs.map(([id,o])=>`<div class="obj"><div><b>${dataPT(o.data)}</b><div>${esc(o.texto)}</div></div><div class="row"><button class="${o.estado==='sim'?'on':''}" aria-pressed="${o.estado==='sim'}" data-a="obj" data-id="${esc(id)}" data-v="sim">Cumpriu</button><button class="${o.estado==='nao'?'off':''}" aria-pressed="${o.estado==='nao'}" data-a="obj" data-id="${esc(id)}" data-v="nao">Não cumpriu</button><button class="del" data-a="rmObj" data-id="${esc(id)}" aria-label="Remover objectivo">×</button></div></div>`).join('')||'<p class="mut">Ainda não há objectivos nesta semana.</p>'}
-    <form class="row" data-novo="objectivo" style="margin-top:12px"><input id="obj-texto" name="texto" required aria-label="Objectivo" placeholder="Escreva o objectivo" style="flex:3 1 220px;width:auto"><input id="obj-data" name="data" type="date" required aria-label="Data" min="${ini}" max="${fim}" value="${hoje()>=ini&&hoje()<=fim?hoje():ini}" style="flex:1 1 140px;width:auto"><button class="grn">Adicionar objectivo</button></form></div>
-  <div class="card"><h3>Nota da semana</h3><p class="small">${feitos} objectivo(s) cumprido(s) de ${objs.length} · ${faltas} falta(s) · ${atrasos} atraso(s)${sug!=null?` · <b>nota sugerida: ${nf(sug)}</b>`:''}</p>
-    <form class="form" data-novo="notaSemana"><label>A sua nota (0 a 20)<input id="ns-nota" name="nota" type="number" min="0" max="20" step="0.5" value="${w.nota??''}"></label><label>Comentário<input id="ns-com" name="comentario" value="${esc(w.comentario)}"></label><div><button class="pri">Guardar nota</button></div></form></div>
-  <h3>Aulas da semana</h3><div class="scroll"><table><tr><th>Dia</th><th>Hora</th><th>Local</th></tr>${aulas||'<tr><td colspan="3" class="mut">Sem aulas no horário.</td></tr>'}</table></div>`;
+  const feitos=ob.filter(o=>o.estado==='sim').length,aval=ob.filter(o=>o.estado).length,sug=aval?(feitos/aval*20+assiduidade(rs))/2:null;
+  const old=Object.entries(w.objectivos||{}).sort((a,b)=>a[1].data.localeCompare(b[1].data));
+  const col=(d,i)=>{
+    const au=itensAg([f],d).filter(x=>x.k==='aula'&&(!x.l.inicio||d>=x.l.inicio)),oo=ob.filter(o=>o.data===d),livres=oo.filter(o=>!o.aula||!au.some(x=>x.l.id===o.aula));
+    const oi=o=>`<button class="po ${o.estado==='sim'?'ok':o.estado==='nao'?'no':''}${o.pend?' pd':''}" data-a="oEdit" data-id="${esc(o.id)}" title="${esc(o.desc||o.texto)}">${o.estado==='sim'?'✓':o.estado==='nao'?'✗':'★'} ${esc(o.texto)}</button>`;
+    return `<div class="pdia${d===hj?' hoje':''}" style="--i:${i}"><button class="ph" ${pode?`data-a="pNovo" data-d="${d}" data-f="${esc(f.id)}"`:'disabled'} aria-label="${DIAS[i]} ${dataPT(d)}${pode?': adicionar objectivo':''}"><small>${DIAS[i].slice(0,3)}</small><b>${+d.slice(8)}</b>${pode?`<span class="mais">${ic('mais',14)}</span>`:''}</button>
+    ${au.map(x=>`<div class="pa" ${mstyle(x.l.modalidade)}><div class="pah"><b>${esc(x.ini||'—')}</b> ${esc(x.tit)}</div><div class="small mut">${esc(x.mod)}</div>${oo.filter(o=>o.aula===x.l.id).map(oi).join('')}${pode?`<button class="pm" data-a="pNovo" data-d="${d}" data-f="${esc(f.id)}" data-aula="${esc(x.l.id)}">+ objectivo desta aula</button>`:''}</div>`).join('')}
+    ${livres.map(oi).join('')}${!au.length&&!oo.length?'<div class="small mut pvz">Sem aulas</div>':''}</div>`};
+  return `<div class="row between"><div class="row"><button data-a="semana" data-n="-7">← Anterior</button><b>${dataPT(ini)} a ${dataPT(fim)}</b><button data-a="semana" data-n="7">Seguinte →</button><button data-a="semana" data-n="0">Semana actual</button></div><button class="pri" data-a="planoSem" data-f="${esc(f.id)}">${ic('print',16)} Imprimir plano semanal</button></div>
+  <p class="small mut">${pode?'Toque num dia para adicionar um objectivo, ou em “+ objectivo desta aula” para o ligar a uma aula.':'Aulas e objectivos da semana.'} Os objectivos aparecem também na Agenda Geral, em Objectivos.</p>
+  <div class="plano7">${dias.map(col).join('')}</div>
+  ${metasLigadas(f)}
+  <div class="card"><h3>${ic('meta',20)} Objectivos da semana · detalhe</h3><div class="stack">${ob.map(itemObj).join('')||'<p class="mut">Ainda não há objectivos nesta semana.</p>'}</div>${old.length?`<h4 style="margin-top:14px">Objectivos antigos desta semana</h4>`+old.map(([id,o])=>`<div class="obj"><div><b>${dataPT(o.data)}</b><div>${esc(o.texto)}</div></div><div class="row"><button class="${o.estado==='sim'?'on':''}" data-a="obj" data-id="${esc(id)}" data-v="sim">Cumpriu</button><button class="${o.estado==='nao'?'off':''}" data-a="obj" data-id="${esc(id)}" data-v="nao">Não cumpriu</button><button class="del" data-a="rmObj" data-id="${esc(id)}" aria-label="Remover objectivo">×</button></div></div>`).join(''):''}</div>
+  <div class="card"><h3>Nota da semana</h3><p class="small">${feitos} objectivo(s) cumprido(s) de ${ob.length} · ${faltas} falta(s) · ${atrasos} atraso(s)${sug!=null?` · <b>nota sugerida: ${nf(sug)}</b>`:''}</p>
+    <form class="form" data-novo="notaSemana"><label>A sua nota (0 a 20)<input id="ns-nota" name="nota" type="number" min="0" max="20" step="0.5" value="${w.nota??''}"></label><label>Comentário<input id="ns-com" name="comentario" value="${esc(w.comentario)}"></label><div><button class="pri">Guardar nota</button></div></form></div>`;
+}
+function planoSemHTML(f,ini){
+  const dias=[...Array(7)].map((_,i)=>somaDias(ini,i)),fim=dias[6],hj=hoje();
+  const ob=f?objsFunc(f,ini,fim):objsVis().filter(o=>(!S.oCat||o.cat===S.oCat)&&o.data>=ini&&o.data<=fim);
+  const est=o=>o.estado==='sim'?'Cumprido':o.estado==='nao'?'Não cumprido':'Por avaliar';
+  const celula=(d)=>{
+    const it=f?itensAg([f],d).filter(x=>!(x.k==='aula'&&x.l.inicio&&d<x.l.inicio)):[],oo=ob.filter(o=>o.data===d);
+    return `<td>${it.map(x=>`<div class="au"><b>${esc(x.ini||'')}</b> ${esc(x.tit)}${x.mod?'<br><small>'+esc(x.mod)+'</small>':''}${oo.filter(o=>o.aula&&x.l&&o.aula===x.l.id).map(o=>`<br><small>★ ${esc(o.texto)}</small>`).join('')}</div>`).join('')}${oo.filter(o=>!o.aula||!it.some(x=>x.l&&x.l.id===o.aula)).map(o=>`<div class="au ob"><b>★</b> ${esc(o.texto)}${!f&&OCAT[o.cat]?`<br><small>${esc(OCAT[o.cat][0])}</small>`:''}</div>`).join('')}</td>`};
+  const det=dias.map((d,i)=>{const oo=ob.filter(o=>o.data===d);return oo.length?`<h3 style="margin:14px 0 4px;color:#1c4fb5;font:700 14px Arial">${DIAS[i]}, ${dataPT(d)}</h3>`+oo.map(o=>{const g=o.func?S.funcs[o.func]:null,l=aulaDeObj(o,g||f);return `<div class="od"><b>${esc(o.texto)}</b>${o.hora?' · '+esc(o.hora):''} <span class="oe ${o.estado||''}">${est(o)}</span><div class="small">${[OCAT[o.cat]?OCAT[o.cat][0]:'',!f&&g?g.nome:'',l?'Aula: '+l.instituicao+(l.modalidade?' ('+l.modalidade+')':''):''].filter(Boolean).map(esc).join(' · ')}</div>${o.desc?`<div>${esc(o.desc)}</div>`:'<div class="small mut">Sem descrição.</div>'}</div>`}).join(''):''}).join('')||'<p>Sem objectivos nesta semana.</p>';
+  const nCump=ob.filter(o=>o.estado==='sim').length;
+  return folhaHTML(`<div class="faixa"></div><div class="topo"><h1><small>Plano semanal</small>${f?esc(f.nome):'Objectivos da semana'}</h1><div class="nr">CAD · Companhia de Artes e Desportos<b>${dataPT(ini)} a ${dataPT(fim)}</b>Emitido em ${dataPT(hj)}</div></div>
+  <table class="cal"><tr>${dias.map((d,i)=>`<th>${DIAS[i]} ${dataPT(d).slice(0,5)}</th>`).join('')}</tr><tr>${dias.map(celula).join('')}</tr></table>
+  <h2 style="font:700 15px Arial;margin:16px 0 0">Objectivos em detalhe · ${nCump} cumprido(s) de ${ob.length}</h2>${det}
+  <div class="rodape">★ = objectivo. ${f?'Aulas segundo o horário de cada local de trabalho.':''}</div>`,`@page{size:A4 landscape;margin:10mm}.fl .au.ob{background:#fff3dc;border-color:#d98a00}.fl .od{margin:5px 0;padding:6px 9px;border-left:3px solid #1c4fb5;background:#f3f6fd;break-inside:avoid}.fl .od .oe{font-size:11px;font-weight:700;padding:1px 7px;border-radius:9px;background:#e6e9f2}.fl .od .oe.sim{background:#d9f3e4;color:#12784a}.fl .od .oe.nao{background:#fde8e5;color:#b8321f}.fl .cal td{vertical-align:top;min-height:90px}`);
+}
+function planoSemanal(f,ini){
+  folha(`Plano semanal · ${f?f.nome:'Objectivos'} · ${dataPT(ini)}`,planoSemHTML(f,ini),`plano-semanal-${ini}${f?'-'+nomeSeguro(f.nome):''}.html`);
 }
 function tAval(f){
   const m=S.avals[f.id+'_'+S.mes.slice(0,4)]?.meses?.[S.mes]||{},n=notas(f,S.mes);
@@ -474,16 +499,54 @@ function slot(f,l,d,s,comNome,data){
   const dm=data||anterior(d),dp=data||proxima(d);
   const ids=`data-f="${esc(f.id)}" data-id="${esc(l.id)}"`;
   const r=regsDe(f.id).find(x=>x.local===l.id&&x.data===dm);
-  const cls=r?({presente:'ok',atraso:'at',falta:'fa',justificada:'ju',cancelada:'ca'}[r.estado]||''):'';
+  const cls=r?({presente:'ok',atraso:'at',falta:'fa',justificada:'ju',cancelada:'ca',pfalta:'fa',ppres:'ok'}[r.estado]||''):'';
   const marca=r?`<span class="pill ${cls}">${EST[r.estado]}</span>`:(data?'<span class="pill pr">Presença automática</span>':'');
   return `<div class="card slot ${cls}" ${mstyle(l.modalidade)}><div class="shora">${h.entrada?`<b>${esc(h.entrada)}</b><span>${esc(h.saida)}</span>`:'<span>Hora por<br>definir</span>'}</div>
   <div class="sinfo">${comNome?`<strong class="nome">${esc(f.nome)}</strong>`:''}<div class="inst">${esc(l.instituicao)}</div><div class="small mut">${[l.funcao,l.modalidade].filter(Boolean).map(esc).join(' · ')}</div><div class="row" style="gap:6px;margin-top:4px">${marca}${choque?'<span class="pill fa">Sobreposição de horário</span>':''}</div></div>
-  <div class="sacoes"><button class="pri" data-a="marcar" ${ids} data-data="${dm}">${ic('check',15)} Marcar</button><button data-a="msg" ${ids} data-data="${dp}">${ic('whats',15)} Mensagem</button><button data-a="horario" ${ids} aria-label="Editar horário" title="Editar horário">${ic('clock',15)}</button></div></div>`;
+  <div class="sacoes"><button class="pri" data-a="marcar" ${ids} data-data="${dm}">${ic('check',15)} Marcar</button><button class="pp ${r?.estado==='ppres'?'on':''}" data-a="poss" data-v="ppres" ${ids} data-data="${dm}" aria-pressed="${r?.estado==='ppres'}">Possível presença</button><button class="pf ${r?.estado==='pfalta'?'on':''}" data-a="poss" data-v="pfalta" ${ids} data-data="${dm}" aria-pressed="${r?.estado==='pfalta'}">Possível falta</button><button data-a="msg" ${ids} data-data="${dp}">${ic('whats',15)} Mensagem</button><button data-a="horario" ${ids} aria-label="Editar horário" title="Editar horário">${ic('clock',15)}</button></div></div>`;
 }
 function acc(chave,titulo,direita,corpo){
   const on=!!S.abertos[chave];
   return `<div class="acc"><button id="acc-${esc(chave)}" data-a="acc" data-k="${esc(chave)}" aria-expanded="${on}"><span>${on?'▾':'▸'} ${titulo}</span><span class="val">${direita}</span></button>${on?`<div class="in">${corpo()}</div>`:''}</div>`;
 }
+
+
+async function marcarPoss(f,l,iso,est){
+  const key=f.id+'_'+iso.slice(0,4),doc=clone(S.regs[key]||{func:f.id,items:{}});delete doc.id;doc.items??={};
+  const ex=Object.values(doc.items).find(x=>x&&x.local===l.id&&x.data===iso);
+  if(ex&&ex.estado!==est&&ex.estado!=='ppres'&&ex.estado!=='pfalta')return toast('Este dia já tem um registo ('+EST[ex.estado]+'). Use “Marcar” para o alterar.');
+  for(const [id,x] of Object.entries(doc.items))if(x&&x.local===l.id&&x.data===iso)delete doc.items[id];
+  if(!ex||ex.estado!==est){const id=ex?.id||uid();doc.items[id]={id,local:l.id,data:iso,estado:est,descontar:'nao',min:'',nota:''}}
+  if(await write('registos',key,doc))toast(!ex||ex.estado!==est?(est==='pfalta'?'Marcada como possível falta. Vou lembrá-lo de confirmar.':'Marcada como possível presença.'):'Marcação removida.');
+}
+const porConfirmar=()=>lista().flatMap(f=>regsDe(f.id).filter(r=>(r.estado==='pfalta'||r.estado==='ppres')&&r.data<=hoje()).map(r=>({f,r,l:(f.locais||[]).find(x=>x.id===r.local)}))).filter(x=>x.l).sort((a,b)=>a.r.data.localeCompare(b.r.data));
+function confirmarHTML(){
+  const L=porConfirmar();if(!L.length)return '';
+  return `<section class="card conf"><h3>${ic('alert',20)} Por confirmar (${L.length})</h3><p class="small mut">Marcou estas aulas como possível falta ou presença. Confirme o que aconteceu.</p>${L.map(({f,r,l})=>`<div class="obj ${r.estado==='pfalta'?'cf':''}"><div class="quem">${avatar(f)}<div><b>${esc(f.nome)}</b><div class="small mut">${esc(l.instituicao)} · ${dataPT(r.data)} · ${esc(hd(l,diaSemana(r.data)).entrada||'')}</div></div></div><div class="row"><span class="pill ${r.estado==='pfalta'?'fa':'ok'}">${EST[r.estado]}</span><button class="pri" data-a="confPoss" data-f="${esc(f.id)}" data-id="${esc(l.id)}" data-data="${r.data}" data-v="presente">Esteve presente</button><button class="del" data-a="confPoss" data-f="${esc(f.id)}" data-id="${esc(l.id)}" data-data="${r.data}" data-v="falta">Faltou</button></div></div>`).join('')}</section>`;
+}
+/* avisos: uma hora antes de cada aula (só funciona com o site aberto) */
+const AVK='cad-avisos';
+const avLer=()=>{try{return JSON.parse(localStorage.getItem(AVK)||'{}')}catch{return {}}};
+const avGravar=o=>{try{localStorage.setItem(AVK,JSON.stringify(o))}catch{}};
+function avisar(tit,txt){
+  toast(tit+' · '+txt);
+  try{if('Notification' in window&&Notification.permission==='granted')new Notification(tit,{body:txt,icon:'icon-192.png',tag:tit+txt})}catch{}
+}
+function verAvisos(){
+  if(!S.ready||!(S.perfil==='adm'||S.perfil==='rh'))return;
+  const agora=new Date(),hj=hoje(),min=agora.getHours()*60+agora.getMinutes(),dia=diaSemana(hj),mem=avLer();let mudou=false;
+  for(const k of Object.keys(mem))if(!k.startsWith(hj)){delete mem[k];mudou=true}
+  for(const [f,l] of aulasDe(todosPares(),dia)){
+    const e=hd(l,dia).entrada;if(!e||(l.inicio&&hj<l.inicio))continue;
+    const [h,m]=e.split(':').map(Number),ini=h*60+m,k1=hj+'|'+f.id+'|'+l.id+'|1h',k2=hj+'|'+f.id+'|'+l.id+'|fim';
+    const r=regsDe(f.id).find(x=>x.local===l.id&&x.data===hj);
+    if(!mem[k1]&&min>=ini-60&&min<ini){mem[k1]=1;mudou=true;avisar('Aula daqui a '+(ini-min)+' min',`${f.nome} · ${l.instituicao} às ${e}. Marque possível presença ou falta.`)}
+    if(!mem[k2]&&r?.estado==='pfalta'&&min>=ini+15){mem[k2]=1;mudou=true;avisar('Confirmar possível falta',`${f.nome} · ${l.instituicao} (${e}). Faltou mesmo?`)}
+  }
+  if(mudou)avGravar(mem);
+}
+setInterval(verAvisos,30000);
+const notifHTML=()=>('Notification' in window&&Notification.permission==='default')?`<div class="note row between"><span>${ic('alert',16)} Ative os avisos para receber uma notificação 1 hora antes de cada aula (com o site aberto).</span><button class="pri" data-a="avisosOn">Ativar avisos</button></div>`:'';
 
 /* =====================  AGENDA (compromissos e aulas)  ===================== */
 const TEV=['Compromisso','Reunião','Ensaio','Evento','Formação','Outro'];
@@ -574,7 +637,12 @@ function pendenciasHTML(){
     const x=it.find(([k])=>k===S.pend),lf=x?a.filter(f=>!tem(f,x[0])):[];
     if(x)det=lf.length?`<div class="card"><h3>${ic(x[2],20)} Sem ${esc(x[1])} (${lf.length})</h3><div class="nomes" style="margin-top:10px">${lf.map(f=>abre(f,x[0])).join('')}</div></div>`:`<p class="ok">${ic('check',16)} Todos têm ${esc(x[1])}.</p>`;
   }
-  return `<div class="pends">${tile('todos','Tudo em falta','alert',em.length,'funcionários com algo em falta','todos')}${tile('meta:exp','Metas a expirar','meta',exp.length,exp.length?'em 7 dias ou já expiradas':'tudo dentro do prazo','todos')}${it.map(([k,n,i])=>{const m=a.filter(f=>!tem(f,k)).length;return tile(k,n,i,m,m?'sem '+esc(n.toLowerCase()):'todos têm')}).join('')}</div>${det}`;
+  const T=a.length||1,cel=a.length*it.length,fal=it.reduce((t,[k])=>t+a.filter(f=>!tem(f,k)).length,0),pg=cel?(cel-fal)/cel:1;
+  const cor=p=>p>=1?'var(--green)':p>=.6?'var(--orange)':'var(--hot)';
+  const bar=p=>`<span class="pb"><i style="--w:${Math.round(p*100)}%;--c:${cor(p)}"></i></span><span class="pp" style="color:${cor(p)}">${Math.round(p*100)}%</span>`;
+  const t2=(k,nome,ico,n,sub,p,extra='')=>`<button class="pend ${extra} ${n?'':'zero'} ${S.pend===k?'sel':''}" data-a="pend" data-k="${esc(k)}" aria-pressed="${S.pend===k}">${ic(ico,22)}<span class="t">${esc(nome)}</span><b>${n}</b><span class="small mut">${sub}</span>${p==null?'':bar(p)}</button>`;
+  const resumo=`<div class="card pgeral"><div class="pgl">${anel(pg,'Documentos e equipamento em dia',cor(pg))}</div><div><h3>${fal?`Faltam ${fal} ${fal===1?'item':'itens'}`:'Tudo em dia'}</h3><p class="small mut">${cel-fal} de ${cel} itens entregues por ${a.length} funcionário(s) activo(s).</p><div class="pgbar">${bar(pg)}</div></div></div>`;
+  return `${resumo}<div class="pends">${t2('todos','Tudo em falta','alert',em.length,'funcionários com algo em falta',a.length?(a.length-em.length)/T:1,'todos')}${t2('meta:exp','Metas a expirar','meta',exp.length,exp.length?'em 7 dias ou já expiradas':'tudo dentro do prazo',null,'todos')}${it.map(([k,n,i])=>{const m=a.filter(f=>!tem(f,k)).length;return t2(k,n,i,m,m?'sem '+esc(n.toLowerCase()):'todos têm',a.length?(a.length-m)/T:1)}).join('')}</div>${det}`;
 }
 const rotuloDia=d=>{const h=hoje();return d===h?'Hoje':d===somaDias(h,1)?'Amanhã':d===somaDias(h,-1)?'Ontem':diaSemana(d)};
 function aulasDiaHTML(){
@@ -594,7 +662,7 @@ function vPainel(){
   <div class="stats">${[['Funcionários activos',fs.filter(f=>f.estado!=='Inactivo').length,'lista'],['Faltas este mês',faltas,'alert'],['Líquido a pagar até agora',oculto(money(liq)),'pag'],['Estimativa no fim do mês',oculto(money(liqF)),'pag'],['Marcados como pagos',pagos+' de '+fs.length,'check']].map(([a,b,i])=>`<div class="card stat"><span class="sl">${ic(i,18)} ${a}</span><b>${b}</b></div>`).join('')}</div>
   ${semSal.length?`<div class="note"><b>Sem salário definido:</b> ${semSal.map(f=>`<button class="lk" data-a="abrir" data-id="${esc(f.id)}">${esc(f.nome)}</button>`).join(' ')}</div>`:''}
   <section class="stack"><div><h3>${ic('alert',20)} Pendências</h3><span class="small mut">Carregue num quadrado para ver quem não tem.</span></div>${pendenciasHTML()}</section>
-  ${msgsPainel()}${objectivosPainel()}
+  ${notifHTML()}${confirmarHTML()}${msgsPainel()}${objectivosPainel()}
   <div class="row"><button data-a="ir" data-v="reunioes">Reuniões</button><button data-a="ir" data-v="melhor">Melhor funcionário</button></div>
   ${niver.length?`<div class="card"><h3>🎂 Aniversários este mês</h3>${niver.map(f=>`<p>${esc(f.nome)} · dia ${esc(f.perfil.nascimento.slice(8))}</p>`).join('')}</div>`:''}
   ${fim.length?`<div class="note"><b>Contratos a terminar (60 dias) ou terminados:</b> ${fim.map(f=>`${esc(f.nome)} (${dataPT(f.perfil.fimContrato)})`).join(', ')}</div>`:''}
@@ -712,7 +780,7 @@ function folha(titulo,html,ficheiro,extra=''){
 function calMesHTML(f,mes,ate){
   const [a,m]=mes.split('-').map(Number),n=new Date(a,m,0).getDate(),ini=(new Date(a,m-1,1).getDay()+6)%7;
   const pares=(f.locais||[]).map(l=>[f,l]),regs=regsDe(f.id).filter(r=>r.data.startsWith(mes));
-  const T={auto:['','Deu aula'],presente:['','Deu aula'],atraso:['at','Atraso'],falta:['fa','Faltou'],justificada:['ju','Falta justificada'],cancelada:['ca','Cancelada']};
+  const T={auto:['','Deu aula'],presente:['','Deu aula'],atraso:['at','Atraso'],falta:['fa','Faltou'],justificada:['ju','Falta justificada'],cancelada:['ca','Cancelada'],pfalta:['fa','Possível falta'],ppres:['','Possível presença']};
   const c={dadas:0,atraso:0,falta:0,just:0,canc:0},cel=[];
   for(let i=0;i<ini;i++)cel.push('<td class="vz"></td>');
   for(let d=1;d<=n;d++){
@@ -721,7 +789,7 @@ function calMesHTML(f,mes,ate){
     cel.push(`<td><div class="dn">${d}</div>${au.map(([,l])=>{
       const r=regs.find(x=>x.local===l.id&&x.data===iso),k=r?.estado||'auto';let [cl,t]=T[k];
       if(iso>ate){cl='pr';t='Prevista'}
-      else if(k==='auto'||k==='presente')c.dadas++;else if(k==='atraso'){c.atraso++;c.dadas++}else if(k==='falta')c.falta++;else if(k==='justificada')c.just++;else c.canc++;
+      else if(k==='auto'||k==='presente'||k==='ppres')c.dadas++;else if(k==='atraso'){c.atraso++;c.dadas++}else if(k==='falta')c.falta++;else if(k==='justificada')c.just++;else if(k==='cancelada')c.canc++;
       return `<div class="au ${cl}"><b>${esc(hd(l,dia).entrada||'')}</b> ${esc(l.instituicao)}<br>${t}</div>`}).join('')}</td>`);
   }
   while(cel.length%7)cel.push('<td class="vz"></td>');
@@ -811,7 +879,7 @@ const somaMes=(m,n)=>{const [a,x]=m.split('-').map(Number),d=new Date(a,x-1+n,1)
 function formDia(f,l,iso){
   const r=regsDe(f.id).find(x=>x.local===l.id&&x.data===iso),dia=diaSemana(iso);
   abrir(`${esc(l.instituicao)} · ${dataPT(iso)}`,`<p class="full"><b>${esc(f.nome)}</b> · ${dia} · ${hora(hd(l,dia))}<br><span class="small mut">Se não marcar nada, a presença fica automática.</span></p>`+
-    sel('estado','O que aconteceu?',r?.estado||'auto',{auto:'Presença automática (sem registo)',presente:'Presença confirmada',atraso:'Atraso',falta:'Falta injustificada',justificada:'Falta justificada',cancelada:'Aula cancelada'})+
+    sel('estado','O que aconteceu?',r?.estado||'auto',{auto:'Presença automática (sem registo)',ppres:'Possível presença (por confirmar)',pfalta:'Possível falta (por confirmar)',presente:'Presença confirmada',atraso:'Atraso',falta:'Falta injustificada',justificada:'Falta justificada',cancelada:'Aula cancelada'})+
     campo('min','Minutos de atraso',r?.min,'type="number" min="0"')+sel('descontar','Descontar no salário?',r?(desconta(r)?'sim':'nao'):'sim',{sim:'Sim',nao:'Não'})+
     `<label class="full">Observações<input name="nota" value="${esc(r?.nota)}"></label><p class="full small warn" id="dica"></p>`,
   async v=>{
@@ -829,7 +897,7 @@ function formDia(f,l,iso){
 function tCal(f){
   const mes=S.mes,[a,m]=mes.split('-').map(Number),n=new Date(a,m,0).getDate(),ini=(new Date(a,m-1,1).getDay()+6)%7,hj=hoje();
   const pares=(f.locais||[]).map(l=>[f,l]),regs=regsDe(f.id).filter(r=>r.data.startsWith(mes));
-  const R={auto:['ok','Presença'],presente:['ok','Presente'],atraso:['at','Atraso'],falta:['fa','Falta'],justificada:['ju','Justificada'],cancelada:['ca','Cancelada']};
+  const R={auto:['ok','Presença'],presente:['ok','Presente'],atraso:['at','Atraso'],falta:['fa','Falta'],justificada:['ju','Justificada'],cancelada:['ca','Cancelada'],pfalta:['fa','Possível falta'],ppres:['ok','Possível presença']};
   const cnt={pres:0,atraso:0,falta:0,just:0,canc:0,prev:0},cel=[];
   for(let i=0;i<ini;i++)cel.push('<div class="cd vz"></div>');
   for(let d=1;d<=n;d++){
@@ -839,7 +907,7 @@ function tCal(f){
       const r=regs.find(x=>x.local===l.id&&x.data===iso),k=r?.estado||'auto',h=hd(l,dia);
       let c=R[k][0],t=R[k][1];
       if(k==='auto'&&iso>hj){c='pr';t='Prevista';cnt.prev++}
-      else if(k==='auto'||k==='presente')cnt.pres++;else if(k==='atraso'){cnt.atraso++;cnt.pres++}else if(k==='falta')cnt.falta++;else if(k==='justificada')cnt.just++;else cnt.canc++;
+      else if(k==='auto'||k==='presente'||k==='ppres')cnt.pres++;else if(k==='atraso'){cnt.atraso++;cnt.pres++}else if(k==='falta')cnt.falta++;else if(k==='justificada')cnt.just++;else if(k==='cancelada')cnt.canc++;
       return `<button class="chip ${c}" ${mstyle(l.modalidade)} data-a="marcar" data-f="${esc(f.id)}" data-id="${esc(l.id)}" data-data="${iso}" title="${esc(l.instituicao)} · ${t}"><b>${esc(h.entrada||'')}</b> <span class="cn">${esc(l.instituicao)}</span><small>${t}</small></button>`}).join('')}</div>`);
   }
   while(cel.length%7)cel.push('<div class="cd vz"></div>');
@@ -2159,6 +2227,9 @@ document.addEventListener('click',e=>{
   if(a==='addHorario')S.view==='perfil'?formLocal(f):escolherFunc();
   if(a==='rmReg')confirmar('Remover este registo de assiduidade?',()=>{const key=f.id+'_'+b.dataset.d.slice(0,4);const doc=clone(S.regs[key]);delete doc.id;delete doc.items[id];return write('registos',key,doc)});
   if(a==='csv')csv();
+  if(a==='poss'){const l=(f.locais||[]).find(x=>x.id===id);if(l)marcarPoss(f,l,b.dataset.data||hoje(),v)}
+  if(a==='confPoss'){const l=(f.locais||[]).find(x=>x.id===id);if(l){const iso=b.dataset.data;if(v==='falta')formDia(f,l,iso);else{const key=f.id+'_'+iso.slice(0,4),doc=clone(S.regs[key]||{func:f.id,items:{}});delete doc.id;for(const x of Object.values(doc.items||{}))if(x&&x.local===l.id&&x.data===iso)x.estado='presente';write('registos',key,doc).then(()=>toast('Presença confirmada.'))}}}
+  if(a==='avisosOn'){try{Notification.requestPermission().then(p=>{toast(p==='granted'?'Avisos ativados.':'Não foi permitido. Ative as notificações nas definições do navegador.');render()})}catch{toast('Este navegador não suporta notificações.')}}
   if(a==='marcar'){const l=(f.locais||[]).find(x=>x.id===id);if(l)formDia(f,l,b.dataset.data||hoje())}
   if(a==='msg'){const l=(f.locais||[]).find(x=>x.id===id);if(l)mensagemAula(f,l,b.dataset.data||hoje())}
   if(a==='msgFunc'){const n=String(f.nome).split(' ')[0];whats(f.nome,f.telefone,{livre:`Olá ${n}, `},'livre')}
@@ -2322,7 +2393,7 @@ document.addEventListener('change',e=>{
 
 /* =====================  OBJECTIVOS (calendário), PAINEL GC, GRÁFICOS, FUNCIONÁRIO  ===================== */
 const OCAT={centro:['Centro','#16a34a'],prof:['Professores','#0e9aa7'],rh:['RH','#2563eb'],dir:['Direção','#db2777'],sec:['Secretaria','#84cc16'],fin:['Finanças','#d9a400'],com:['Comercial','#f08a24']};
-const catsPerm=()=>({adm:Object.keys(OCAT),rh:['rh'],sec:['sec','centro'],fin:['fin'],com:['com'],prof:['prof']}[S.perfil]||[]);
+const catsPerm=()=>({adm:Object.keys(OCAT),rh:['rh','prof'],sec:['sec','centro'],fin:['fin'],com:['com'],prof:['prof']}[S.perfil]||[]);
 const catsVer=()=>S.perfil==='adm'||S.perfil==='rh'?Object.keys(OCAT):catsPerm();
 const aprovaObj=()=>S.perfil==='adm'||S.perfil==='rh';
 /* mensagens ao RH e "já cheguei": gravam-se directamente na ficha, sem pedido de aprovação */
@@ -2347,7 +2418,7 @@ function itemObj(o){
   const bt=o.pend&&aprovaObj()?`<button class="pri" data-a="oApr" data-id="${esc(o.id)}" data-v="1">Aprovar</button><button class="del" data-a="oApr" data-id="${esc(o.id)}" data-v="0">Recusar</button>`
     :ed?`<button class="${o.estado==='sim'?'on':''}" aria-pressed="${o.estado==='sim'}" data-a="oEst" data-id="${esc(o.id)}" data-v="sim">Cumpriu</button><button class="${o.estado==='nao'?'off':''}" aria-pressed="${o.estado==='nao'}" data-a="oEst" data-id="${esc(o.id)}" data-v="nao">Não cumpriu</button><button data-a="oEdit" data-id="${esc(o.id)}">Editar</button><button class="del" data-a="oDel" data-id="${esc(o.id)}" aria-label="Remover objectivo">×</button>`
     :own?`<button class="del" data-a="oDel" data-id="${esc(o.id)}" aria-label="Remover objectivo">×</button>`:'';
-  return `<div class="oitem${o.pend?' pend':''}" style="--c:${OCAT[o.cat]?OCAT[o.cat][1]:'#888'}"><div class="row between"><div class="oq">${f?avatar(f):''}<div><b>${esc(o.texto)}</b><div class="small mut">${dataPT(o.data)}${o.hora?' · '+esc(o.hora):''} · ${esc(OCAT[o.cat]?OCAT[o.cat][0]:'')}${f?' · '+esc(f.nome):''}</div></div></div><span class="pill ${pillO[tc]}">${t}</span></div>
+  return `<div class="oitem${o.pend?' pend':''}" style="--c:${OCAT[o.cat]?OCAT[o.cat][1]:'#888'}"><div class="row between"><div class="oq">${f?avatar(f):''}<div><b>${esc(o.texto)}</b><div class="small mut">${dataPT(o.data)}${o.hora?' · '+esc(o.hora):''} · ${esc(OCAT[o.cat]?OCAT[o.cat][0]:'')}${f?' · '+esc(f.nome):''}${aulaDeObj(o,f)?' · Aula: '+esc(aulaDeObj(o,f).instituicao):''}</div></div></div><span class="pill ${pillO[tc]}">${t}</span></div>
   ${o.desc?`<p class="small odesc">${esc(o.desc)}</p>`:''}${o.pend?'<span class="pill at">À espera de aprovação</span>':''}${bt?`<div class="row">${bt}</div>`:''}</div>`;
 }
 function vObjs(){
@@ -2355,24 +2426,28 @@ function vObjs(){
   const cel=(d,i)=>{const l=all.filter(o=>o.data===d);return `<button class="oday${d===hj?' hoje':''}${d===sel?' sel':''}" data-a="oDia" data-d="${d}" aria-pressed="${d===sel}" aria-label="${DIAS[i]} ${dataPT(d)}, ${l.length} objectivo(s)"><small>${DIAS[i].slice(0,3)}</small><b>${+d.slice(8)}</b><span class="odots">${l.slice(0,4).map(o=>`<i style="background:${OCAT[o.cat]?OCAT[o.cat][1]:'#888'}${o.pend?';opacity:.4':''}"></i>`).join('')}</span>${l.length?`<em>${l.length}</em>`:''}</button>`};
   const lista=sel?all.filter(o=>o.data===sel):all.filter(o=>dias.includes(o.data));
   const atras=all.filter(o=>!o.pend&&!o.estado&&o.data<hj).length;
-  return `<div class="row between"><h2>${ic('meta',28)} Objectivos</h2>${pode?`<button class="pri" data-a="oNovo" data-d="${sel||''}">${ic('mais',16)} Objectivo</button>`:''}</div>
+  return `<div class="row between"><h2>${ic('meta',28)} Objectivos</h2><div class="row"><button data-a="planoSem" data-f="">${ic('print',16)} Imprimir plano semanal</button>${pode?`<button class="pri" data-a="oNovo" data-d="${sel||''}">${ic('mais',16)} Objectivo</button>`:''}</div></div>
   <div class="row filtros"><button class="fch ${S.oCat?'':'on'}" style="--c:#6d4bd1" data-a="oCat" data-v=""><i></i>Todos</button>${cats.map(k=>`<button class="fch ${S.oCat===k?'on':''}" style="--c:${OCAT[k][1]}" data-a="oCat" data-v="${k}" aria-pressed="${S.oCat===k}"><i></i>${OCAT[k][0]}</button>`).join('')}</div>
   <div class="row dianav"><button data-a="oSem" data-n="-1" aria-label="Semana anterior">${ic('esq',16)}</button><strong class="aglabel">${dataPT(dias[0]).slice(0,5)} – ${dataPT(dias[6]).slice(0,5)}</strong><button data-a="oSem" data-n="1" aria-label="Semana seguinte">${ic('dir',16)}</button><button data-a="oHoje">Hoje</button></div>
   <div class="ocal">${dias.map(cel).join('')}</div>
   <p class="small mut">${pode?'Toque num dia para ver os objectivos desse dia e adicionar um novo.':'Toque num dia para ver os objectivos.'}${atras?` <b class="bad">${atras} por marcar (já passaram).</b>`:''}</p>
-  <h3>${sel?`${DIAS[dias.indexOf(sel)]}, ${dataPT(sel)}`:'Objectivos da semana'}</h3>
+  <div class="row between"><h3>${sel?`${DIAS[dias.indexOf(sel)]}, ${dataPT(sel)}`:'Objectivos da semana'}</h3>${sel&&pode?`<button class="pri grande" data-a="oNovo" data-d="${sel}">${ic('mais',16)} Adicionar neste dia</button>`:''}</div>
   <div class="stack">${lista.map(itemObj).join('')||`<div class="card"><p class="mut">Nenhum objectivo ${sel?'neste dia':'nesta semana'}.</p>${pode?`<button class="pri" data-a="oNovo" data-d="${sel||''}">${ic('mais',16)} Adicionar objectivo</button>`:''}</div>`}</div>`;
 }
-function formObj(o,d){
-  const cats=catsPerm(),prof=S.perfil==='prof',fs=lista().filter(f=>f.estado!=='Inactivo');
+function formObj(o,d,fid,aula){
+  const cats=catsPerm(),prof=S.perfil==='prof',fs=lista().filter(f=>f.estado!=='Inactivo'),fx=prof?S.profId:(o?.func||fid||'');
+  const auOpts=id=>{const g=S.funcs[id];return {'':'— nenhuma —',...Object.fromEntries(((g&&g.locais)||[]).filter(l=>l.estado!=='Inactivo').map(l=>[l.id,[l.instituicao,l.modalidade].filter(Boolean).join(' · ')]))}};
   abrir(o?'Editar objectivo':'Novo objectivo',
-    (prof?'':sel('cat','Categoria',o?.cat||cats[0],Object.fromEntries(cats.map(k=>[k,OCAT[k][0]]))))+
-    (prof?'':sel('func','Funcionário (opcional)',o?.func||'',{'':'— ninguém em especial —',...Object.fromEntries(fs.map(f=>[f.id,f.nome]))}))+
+    (prof?'':sel('cat','Categoria',o?.cat||(fid&&cats.includes('prof')?'prof':cats[0]),Object.fromEntries(cats.map(k=>[k,OCAT[k][0]]))))+
+    (prof?'':sel('func','Funcionário (opcional)',fx,{'':'— ninguém em especial —',...Object.fromEntries(fs.map(f=>[f.id,f.nome]))}))+
+    sel('aula','Aula associada (opcional)',o?.aula||aula||'',auOpts(fx))+
     campo('data','Dia',o?.data||d||hoje(),'type="date" required')+campo('hora','Hora (opcional)',o?.hora,'type="time"')+
-    `<label class="full">Objectivo<input name="texto" value="${esc(o?.texto)}" required placeholder="Ex.: Fechar 2 colégios novos"></label><label class="full">Descrição<textarea name="desc" rows="3">${esc(o?.desc)}</textarea></label>`+(prof?'<p class="small mut full">O objectivo fica à espera de aprovação do RH ou da Administração.</p>':''),
+    `<label class="full">Objectivo<input name="texto" value="${esc(o?.texto)}" required placeholder="Ex.: Fechar 2 colégios novos"></label><label class="full">Descrição<textarea name="desc" rows="3">${esc(o?.desc)}</textarea></label>`+(prof&&!S.nuvem?'<p class="small mut full">O objectivo fica à espera de aprovação do RH ou da Administração.</p>':''),
     v=>{if(!String(v.texto||'').trim()){$('#erro').textContent='Escreva o objectivo.';return false}
-      const n={...(o?clone(o):{id:uid(),estado:''}),cat:prof?'prof':v.cat,func:prof?S.profId:(v.func||''),data:v.data,hora:v.hora||'',texto:v.texto.trim(),desc:v.desc||''};
+      const n={...(o?clone(o):{id:uid(),estado:''}),cat:prof?'prof':v.cat,func:prof?S.profId:(v.func||''),aula:v.aula||'',data:v.data,hora:v.hora||'',texto:v.texto.trim(),desc:v.desc||''};
       if(prof&&!o&&!S.nuvem)n.pend=true;return saveObj(n)});
+  const fm=$('#dlg form'),sf=fm&&fm.elements.func,sa=fm&&fm.elements.aula;
+  if(sf&&sa)sf.addEventListener('change',()=>{const cur=sa.value;sa.innerHTML=Object.entries(auOpts(sf.value)).map(([k,l])=>`<option value="${esc(k)}">${esc(l)}</option>`).join('');sa.value=[...sa.options].some(x=>x.value===cur)?cur:''});
 }
 /* ---- notas automáticas: objectivos cumpridos + faltas ---- */
 function notaSemana(f,seg){
@@ -2491,9 +2566,11 @@ document.addEventListener('click',e=>{
   if(a==='waRH'){const f=S.funcs[S.profId];if(f)waRH(f,id?(f.locais||[]).find(x=>x.id===id):null)}
   if(a==='oSem'){S.oSem=somaDias(S.oSem||segundaDe(hj),7*(+b.dataset.n));S.oDia='';render()}
   if(a==='oHoje'){S.oSem='';S.oDia=hj;render()}
-  if(a==='oDia'){S.oDia=S.oDia===b.dataset.d?'':b.dataset.d;render()}
+  if(a==='oDia'){const novo=S.oDia!==b.dataset.d;S.oDia=novo?b.dataset.d:'';render();if(novo&&S.perfil==='com'&&!objsVis().some(o=>o.data===b.dataset.d))formObj(null,b.dataset.d)}
   if(a==='oCat'){S.oCat=v;render()}
   if(a==='oNovo')formObj(null,b.dataset.d||'');
+  if(a==='pNovo')formObj(null,b.dataset.d||'',b.dataset.f||'',b.dataset.aula||'');
+  if(a==='planoSem'){const g=b.dataset.f?S.funcs[b.dataset.f]:null;planoSemanal(g,b.dataset.f?semanaActual():(S.oSem||segundaDe(hoje())))}
   if(a==='oEdit'){const o=S.objs[id];if(o)formObj(o)}
   if(a==='oEst'){const o=S.objs[id];if(o){const n=clone(o);n.estado=n.estado===v?'':v;saveObj(n)}}
   if(a==='oDel')confirmar('Remover este objectivo?',()=>write('objectivos',id,null));
@@ -2581,6 +2658,11 @@ function escolherNovoAluno(){
   $('#dlg').classList.add('escolha');
 }
 
+/* pulsar ao tocar numa caixa de informação */
+document.addEventListener('click',e=>{
+  const c=e.target.closest('.card,.pcard,.oitem,.pdia,.pend,.obj');if(!c||e.target.closest('input,textarea,select,dialog'))return;
+  c.classList.remove('pulsa');void c.offsetWidth;c.classList.add('pulsa');setTimeout(()=>c.classList.remove('pulsa'),600);
+});
 /* ---------- arranque ---------- */
 const aviso=m=>$('#banner').innerHTML=`<p class="note">${m}</p>`;
 const semGuardar=()=>aviso('Modo de demonstração: os dados não ficam guardados. Abra o site no claude.ai com a sua conta para os guardar.');
